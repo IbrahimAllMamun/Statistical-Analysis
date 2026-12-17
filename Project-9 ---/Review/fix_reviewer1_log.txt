@@ -1,0 +1,84 @@
+fix_reviewer1_issues.R run on 2026-12-17 11:41 (R version 4.3.3 (2024-02-29))
+
+# 1. Raw data: 414 rows x 58 columns
+
+# 2. Outcomes re-derived from raw items (no missing values in any item)
+  know_prostate  good = 254 / 414 (61.4%)
+  know_colon     good = 187 / 414 (45.2%)
+  prac_prostate  good =  66 / 414 (15.9%)
+  prac_colon     good =  91 / 414 (22.0%)
+
+# 3. Department coding check (observed rows, n = 306)
+  Non-clinical as submitted: 50; correctly classified: 66
+  FLAG: misclassified as Clinical in data_clean.R: Biochemstry (8), Community Medicine (2), Forensic Medicine (6)
+  Missing before imputation: years since graduation 102, department 108
+
+# 4. Verification against Data/model_data.RDS (414 rows)
+  know_prostate (raw re-derivation vs locked)    identical
+  know_colon                                     identical
+  prac_prostate                                  identical
+  prac_colon                                     identical
+  age group (row alignment)                      identical
+  sex                                            identical
+  family history                                 identical
+  graduation group, observed rows                identical
+  department (submitted coding), observed rows   identical
+  => the outcome variables used in every submitted model are the correct ones; the Table 5 problem is a labelling/pasting error, not a coding error.
+  Revised analysis data: department Non-clinical/Clinical = 82/332 (locked: 66/348); 16 rows changed
+  Age x years since graduation (why age is collapsed):
+    <=40     96 122  50
+    41-50    20   2  82
+    51-60     5   0  30
+    60+       1   0   6
+  Circularity check: phi(general awareness predictor, prostate awareness item) = -0.05; colorectal = 0.08. The predictor is a different item from the score component, and the correlation is weak.
+  Relative's age at diagnosis 45-55: 35/64 = 54.7% (non-missing); 35/68 = 51.5%
+
+# 5. Reproducing the submitted Tables 5 and 6
+  colorectal KNOWLEDGE, family history: 0.53 (0.29-0.92), Wald p = 0.027  <- printed in the manuscript as Table 5 'practice'
+  colorectal PRACTICE,  family history: 0.84 (0.41-1.64), Wald p = 0.627  <- what a practice Table 5 should have shown
+  prostate PRACTICE, general awareness: 4.87 (1.69-20.68), Wald p = 0.010  (manuscript Table 6: 4.87, 1.69-20.70)
+  colorectal PRACTICE, perceived usefulness: 2.72 (1.01-9.49), Wald p = 0.072  (profile CI excludes 1 while Wald p > 0.05: R1 §7)
+  colorectal PRACTICE, age 60+: <0.001 (->1000), Wald p = 0.986  (separation: 0/7 good practice)
+  Reviewer's hand check: crude OR family history, colorectal knowledge = 0.52, practice = 0.91
+
+# 7. Tables 3/4 recomputed as row percentages
+  Reviewer example (R1 §8): age <=40, good prostate practice: submitted 59.1% (column), revised 39/268 = 14.6% (row)
+
+# 8. Revised models
+  Complete-case sample (no imputed values): n = 245
+  Engine check vs glm/confint (colorectal knowledge): max |diff| OR = 1.5e-12, CI = 5.6e-05
+  logistf not installed here.
+  Firth engine check vs brglm2 (prac_prostate): max |diff| in log-OR = 1.2e-07
+  Firth engine check vs brglm2 (prac_colon): max |diff| in log-OR = 8.7e-08
+  Attribution, department AOR (revised spec): submitted coding vs corrected coding
+    know_prostate  1.29 (0.74–2.24), p = 0.368  ->  1.22 (0.72–2.04), p = 0.458
+    know_colon     1.40 (0.80–2.47), p = 0.238  ->  1.37 (0.82–2.33), p = 0.234
+    prac_prostate  1.34 (0.64–3.04), p = 0.449  ->  1.31 (0.66–2.79), p = 0.452
+    prac_colon     1.58 (0.80–3.38), p = 0.196  ->  2.08 (1.06–4.41), p = 0.033
+  Terms whose significance flips because of the department fix alone: prac_colon dgraduation>10; prac_colon know_ca_scrnYes; prac_colon deptClinical
+  CI-vs-p inconsistencies in revised adjusted estimates: 0
+
+# 9. Diagnostics
+  Good prostate cancer screening knowledge | ML | 160 (poor) | 9 | 17.8 | 5.69 (8), 0.682 | 0.043 | 0.60 (0.55–0.66) | 1.64
+  Good colorectal cancer screening knowledge | ML | 187 (good) | 9 | 20.8 | 5.64 (8), 0.688 | 0.052 | 0.59 (0.54–0.65) | 1.67
+  Good prostate cancer screening practice | Firth | 66 (good) | 9 | 7.3 | 6.45 (8), 0.597 | 0.080 | 0.68 (0.61–0.76) | 1.90
+  Good colorectal cancer screening practice | Firth | 91 (good) | 9 | 10.1 | 4.12 (8), 0.847 | 0.109 | 0.68 (0.61–0.75) | 1.91
+
+# 10. Significance changes vs submitted (adjusted estimates)
+  Good prostate cancer screening knowledge | att_ca_scrnYes: submitted 1.96 (p=0.055) -> revised 2.01 (p=0.045)
+  Good colorectal cancer screening practice | dgraduation>10: submitted 2.15 (p=0.044) -> revised 1.95 (p=0.071)
+  Good colorectal cancer screening practice | know_ca_scrnYes: submitted 2.02 (p=0.078) -> revised 2.06 (p=0.047)
+  Good colorectal cancer screening practice | deptClinical: submitted 1.64 (p=0.191) -> revised 2.08 (p=0.033)
+  Significant revised adjusted associations:
+    Good prostate cancer screening knowledge | att_ca_scrnYes: AOR 2.01 (1.01–4.00), p = 0.045 (ML)
+    Good colorectal cancer screening knowledge | FamilyYes: AOR 0.53 (0.30–0.92), p = 0.025 (ML)
+    Good prostate cancer screening practice | know_ca_scrnYes: AOR 4.21 (1.56–15.76), p = 0.003 (Firth)
+    Good colorectal cancer screening practice | dgraduation6-10: AOR 3.32 (1.71–6.74), p = <0.001 (Firth)
+    Good colorectal cancer screening practice | know_ca_scrnYes: AOR 2.06 (1.01–4.63), p = 0.047 (Firth)
+    Good colorectal cancer screening practice | deptClinical: AOR 2.08 (1.06–4.41), p = 0.033 (Firth)
+
+# 12. Outputs
+  wrote Review/Reviewer1_corrected_tables.docx
+  wrote Review/reviewer1_model_changes.csv
+  wrote Review/reviewer1_percentage_changes.csv
+  wrote Review/Figure1_revised_practice_models.png
