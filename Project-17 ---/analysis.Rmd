@@ -42,12 +42,23 @@ source("codes.R")
 
 
 ```{r}
-df <- read.xlsx("Data/data.xlsx", 1)
+df2 <- read_sav("Data/BP measurement  with different devices.sav")
+df <- read.xlsx("Data/data.xlsx")
 names(df)
 ```
 
 ```{r}
-names(df) <- varNames
+# names(df) <- varNames
+# NA in row 73 of sex
+
+df %>% is.na() %>% colSums() %>% as_tibble() %>% 
+  mutate(Variable = names(df), .before = 1) %>% 
+  rename(Count = value)
+  write.xlsx("Data/missing_count.xlsx")
+```
+
+```{r}
+table(df2$sex)
 ```
 
 
