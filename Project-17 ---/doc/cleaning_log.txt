@@ -1,0 +1,49 @@
+PROJECT 17 - BP DEVICE COMPARISON: CLEANING LOG
+Generated: 2026-12-20 10:57
+======================================================================
+1. Read: .sav has 1000 rows x 34 columns; data.xlsx has 1000 rows x 40 columns.
+   .sav vs .xlsx numeric cells that disagree: 0 (files are the same records).
+
+2. Clean
+----------------------------------------------------------------------
+2a. Hand-entered device means vs mean of the two raw readings
+   Mercury SBP       8 disagreements
+      id(reading1, reading2 -> entered vs derived): 13(112,110->107 vs 111); 27(110,105->105.5 vs 107.5); 57(125,120->122 vs 122.5); 59(120,118->119.5 vs 119); 86(125,115->117.5 vs 120); 559(128,125->127.5 vs 126.5); 758(120,12->120 vs 66); 978(115,116->115 vs 115.5)
+   Mercury DBP      15 disagreements
+      id(reading1, reading2 -> entered vs derived): 201(82,80->81.5 vs 81); 262(80,70->77.5 vs 75); 395(77,75->76.5 vs 76); 402(70,60->67.5 vs 65); 403(70,60->67.5 vs 65); 446(60,58->69 vs 59); 457(62,60->56 vs 61); 508(50,67->53.5 vs 58.5); 509(68,75->72.5 vs 71.5); 511(68,79->83.5 vs 73.5); 552(78,75->75.5 vs 76.5); 728(85,86->82.5 vs 85.5); 845(62,65->68.5 vs 63.5); 978(70,64->70 vs 67); 1000(60,69->60 vs 64.5)
+   Aneroid SBP       8 disagreements
+      id(reading1, reading2 -> entered vs derived): 47(120,120->102 vs 120); 94(105,106->105 vs 105.5); 177(110,115->115 vs 112.5); 237(120,115->117.7 vs 117.5); 441(100,105->107.5 vs 102.5); 469(110,90->95 vs 100); 491(115,105->120 vs 110); 556(118,115->117.5 vs 116.5)
+   Aneroid DBP      14 disagreements
+      id(reading1, reading2 -> entered vs derived): 28(70,72->72 vs 71); 97(88,85->96.5 vs 86.5); 123(65,60->65.5 vs 62.5); 252(70,65->62.5 vs 67.5); 296(55,58->57.5 vs 56.5); 338(55,50->57.5 vs 52.5); 380(65,60->67.5 vs 62.5); 402(75,65->67.5 vs 70); 403(67,65->67.5 vs 66); 511(70,65->62.5 vs 67.5); 583(75,70->77.5 vs 72.5); 677(70,69->69 vs 69.5); 818(95,85->85 vs 90); 988(65,60->66 vs 62.5)
+   Electronic SBP   29 disagreements
+      id(reading1, reading2 -> entered vs derived): 16(151,136->134.5 vs 143.5); 75(142,146->142 vs 144); 87(137,117->127.5 vs 127); 111(149,145->146.5 vs 147); 216(126,122->110 vs 124); 222(131,126->129.5 vs 128.5); 234(135,138->136 vs 136.5); 237(135,133->134.5 vs 134); 289(110,111->114 vs 110.5); 290(116,123->118 vs 119.5); 320(115,115->114 vs 115); 377(137,122->119.5 vs 129.5); 379(116,112->109 vs 114); 404(140,118->127 vs 129); 451(91,98->97.5 vs 94.5); 509(115,116->114.5 vs 115.5); 550(103,109->106.5 vs 106); 568(98,95->97.5 vs 96.5); 672(122,119->121 vs 120.5); 680(105,120->121 vs 112.5); 693(130,131->131.5 vs 130.5); 740(130,127->129.5 vs 128.5); 876(122,119->121 vs 120.5); 921(105,115->107.5 vs 110); 932(111,96->98.5 vs 103.5); 938(125,112->120 vs 118.5); 940(133,131->127 vs 132); 964(103,100->94 vs 101.5); 975(109,96->101 vs 102.5)
+   Electronic DBP   44 disagreements
+      id(reading1, reading2 -> entered vs derived): 61(76,75->75 vs 75.5); 101(66,79->67.5 vs 72.5); 149(81,63->71.5 vs 72); 196(70,71->65.5 vs 70.5); 216(78,71->65 vs 74.5); 272(81,70->78.5 vs 75.5); 290(68,72->71.5 vs 70); 314(71,75->72.5 vs 73); 319(87,83->83.5 vs 85); 322(79,86->87.5 vs 82.5); 326(68,62->70 vs 65); 330(87,89->86 vs 88); 358(83,81->81 vs 82); 399(73,75->77.5 vs 74); 400(71,66->78.5 vs 68.5); 406(74,63->78.5 vs 68.5); 451(60,57->58 vs 58.5); 452(56,50->0.53 vs 53); 462(60,58->69 vs 59); 471(58,63->61.5 vs 60.5); 484(75,76->74.5 vs 75.5); 508(65,64->63.5 vs 64.5); 514(87,88->83.5 vs 87.5); 537(77,82->80.5 vs 79.5); 550(69,62->60.5 vs 65.5); 553(73,71->71 vs 72); 609(65,78->66.5 vs 71.5); 677(68,68->67 vs 68); 708(63,66->65.5 vs 64.5); 714(63,68->64.5 vs 65.5); 799(66,62->63 vs 64); 831(74,73->73 vs 73.5); 835(65,62->63 vs 63.5); 844(68,79->68.5 vs 73.5); 849(87,79->84 vs 83); 856(67,63->70 vs 65); 870(64,55->60 vs 59.5); 882(76,88->83 vs 82); 899(78,59->63.5 vs 68.5); 913(68,71->70 vs 69.5); 916(65,91->77 vs 78); 924(74,74->69 vs 74); 965(77,70->76 vs 73.5); 993(62,66->68 vs 64)
+   Total: 118 hand-entered means disagree with the readings. All device means are re-derived; the entered columns are discarded.
+2b. Implausible values (set to missing, not guessed)
+   id 758: mercury reading 2 (left arm) SBP = 12 mmHg (DBP 90). Set to NA; mercury SBP mean for id 758 = right-arm reading only (120).
+   id 513: BMI = 2.22 kg/m2 (likely 22.22). Set to NA; BMI is descriptive only.
+   Reading ranges after fixes (min-max): m1sbp 80-200; m2sbp 78-195; ane1sb 75-195; ane2sbp 75-200; e1SBP 90-216; e2sbp 82-208; m1dbp 46-105; m2dbp 43-105; ane1dbp 40-100; ane2dbp 40-100; e1dbp 40-112; e2dbp 44-109
+   Pulse pressure < 20 mmHg (kept, flagged) m1sbp/m1dbp: id 2 (96/78); id 428 (105/86); id 463 (90/75)
+   Pulse pressure < 20 mmHg (kept, flagged) m2sbp/m2dbp: id 434 (90/80); id 659 (110/95)
+   Pulse pressure < 20 mmHg (kept, flagged) ane1sb/ane1dbp: id 448 (75/60)
+   Pulse pressure < 20 mmHg (kept, flagged) ane2sbp/ane2dbp: id 434 (95/80)
+   Pulse pressure < 20 mmHg (kept, flagged) e1SBP/e1dbp: id 914 (93/87)
+   Pulse pressure < 20 mmHg (kept, flagged) e2sbp/e2dbp: id 649 (87/75)
+2c. Inclusion criteria
+   Age range 15-75 years. 6 participants are below the protocol minimum of 18 years: id 98 (17 y), id 101 (15 y), id 208 (16 y), id 223 (17 y), id 314 (17 y), id 499 (17 y). Excluded from the primary analysis; included in a sensitivity analysis.
+   25 participants report antihypertensive drug use and 143 report known hypertension, although the protocol recruits 'apparently healthy' attendants. Kept (protocol: high BP is not an exclusion); a sensitivity analysis excludes drug users.
+   Missing sex: id 73 (left missing; excluded only from sex subgroup analyses).
+2d. Family history parsed from the .sav string. data.xlsx dummies disagree in 4 cells: id 43 (1,2,4,5, fh_dm = 0 in xlsx); id 45 (1,2,4,5, fh_dm = 0 in xlsx); id 51 (1,2,4,5, fh_dm = 0 in xlsx); id 125 (1,2.4.5, fh_dm = 0 in xlsx). The .sav string is used.
+   Primary analysis population: n = 994.
+
+3. Analysis summary
+----------------------------------------------------------------------
+   Mauchly sphericity p: SBP <0.001, DBP <0.001; GG epsilon SBP 0.874, DBP 0.939.
+   SBP Aneroid − Mercury    bias  -3.69 (-4.03 to -3.36)  LoA -14.26 to   6.87  within10 93.3%
+   SBP Electronic − Mercury bias   6.46 (6.01 to 6.91)  LoA  -7.81 to  20.73  within10 69.4%
+   SBP Electronic − Aneroid bias  10.15 (9.68 to 10.63)  LoA  -4.69 to  25.00  within10 45.7%
+   DBP Aneroid − Mercury    bias  -3.93 (-4.29 to -3.57)  LoA -15.28 to   7.43  within10 91.9%
+   DBP Electronic − Mercury bias   0.46 (0.02 to 0.90)  LoA -13.38 to  14.29  within10 87.3%
+   DBP Electronic − Aneroid bias   4.38 (3.94 to 4.83)  LoA  -9.71 to  18.48  within10 75.5%
+   Terminal digit 0/5 (%): Mercury 91.4; Aneroid 95.6; Electronic 18.6
