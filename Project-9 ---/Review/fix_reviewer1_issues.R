@@ -19,8 +19,15 @@
 #                              entries (see decision 4).
 #
 # OUTPUTS (all written to Review/; no existing file is modified)
-#   Reviewer1_corrected_tables.docx   revised Tables 3-6, Supplementary S1-S3,
-#                                     and a "changes vs submitted" appendix
+#   Reviewer1_corrected_tables.docx   cover page with the key changes, revised
+#                                     Tables 3-6 and Figure 1, Supplementary
+#                                     S1-S3, and "changes vs submitted"
+#                                     Appendices A-B (wide tables in landscape)
+#   Reviewer1_response_explainer.html interactive walk-through of every
+#                                     comment, the evidence, the fix and a draft
+#                                     response; built from
+#                                     reviewer1_explainer_template.html with
+#                                     this run's numbers injected (Section 13)
 #   reviewer1_model_changes.csv       every submitted OR next to its revised value
 #   reviewer1_percentage_changes.csv  submitted column % vs revised row %
 #   Figure1_revised_practice_models.png  replaces the practice forest plot
@@ -501,48 +508,97 @@ ex <- filter(pct_changes, cancer == "Prostate", table == "Table 4", level == "<=
 logmsg(sprintf("  Reviewer example (R1 §8): age <=40, good prostate practice: submitted %.1f%% (column), revised %d/%d = %.1f%% (row)",
                ex$submitted_column_pct, ex$revised_n_good, ex$revised_N_in_category, ex$revised_row_pct))
 
-make_prev_table <- function(domain_name, title, foot) {
+# --- Shared table style ------------------------------------------------------
+# Booktabs-style rules in the Okabe-Ito blue, shaded header and variable rows,
+# indented category rows, compact padding, footnotes small and grey.
+# Estimates with p < 0.05 are bold on a light-blue fill. No red (client request).
+col_rule   <- "#0072B2"
+fill_head  <- "#E6F0F8"
+fill_group <- "#F3F5F7"
+fill_sig   <- "#D5E8F5"
+fill_chg   <- "#FCEACB"          # light amber: "significance changed"
+rule_thick <- officer::fp_border(color = col_rule, width = 1.5)
+rule_thin  <- officer::fp_border(color = col_rule, width = 0.75)
+rule_hair  <- officer::fp_border(color = "#BFCFDD", width = 0.5)
+
+style_tab <- function(ft, group_rows = integer(0), indent_rows = integer(0),
+                      body_size = 9, num_cols = NULL, widths = NULL) {
+  ft <- ft %>%
+    font(fontname = "Calibri", part = "all") %>%
+    fontsize(size = body_size, part = "body") %>%
+    fontsize(size = body_size, part = "header") %>%
+    fontsize(size = 7.5, part = "footer") %>%
+    color(color = "#4A4A4A", part = "footer") %>%
+    bold(part = "header") %>%
+    bg(bg = fill_head, part = "header") %>%
+    padding(padding.top = 1.5, padding.bottom = 1.5, padding.left = 4,
+            padding.right = 4, part = "all") %>%
+    padding(padding.top = 1, padding.bottom = 1, part = "footer") %>%
+    border_remove() %>%
+    hline_top(border = rule_thick, part = "header") %>%
+    hline_bottom(border = rule_thin, part = "header") %>%
+    hline_bottom(border = rule_thick, part = "body") %>%
+    valign(valign = "center", part = "all") %>%
+    align(j = 1, align = "left", part = "all") %>%
+    line_spacing(space = 1, part = "all") %>%
+    height_all(height = 0.17, part = "all") %>% hrule(rule = "atleast", part = "all")
+  if (!is.null(num_cols)) ft <- align(ft, j = num_cols, align = "center", part = "all")
+  if (length(group_rows))
+    ft <- ft %>% bg(i = group_rows, bg = fill_group, part = "body") %>%
+      bold(i = group_rows, j = 1, part = "body") %>%
+      hline(i = setdiff(group_rows - 1, 0), border = rule_hair, part = "body")
+  if (length(indent_rows)) ft <- padding(ft, i = indent_rows, j = 1, padding.left = 14, part = "body")
+  # Fixed widths (inches) sized to the A4 text block: 6.9 in portrait, up to 10.3 in landscape
+  if (!is.null(widths)) return(ft %>% width(j = seq_along(widths), width = widths) %>%
+                                 set_table_properties(layout = "fixed", align = "center"))
+  set_table_properties(ft, layout = "autofit", width = 1)
+}
+# Highlight cells (rows i, columns j) that are significant
+mark_sig <- function(ft, i, j) {
+  if (length(i) == 0) return(ft)
+  ft %>% bg(i = i, j = j, bg = fill_sig, part = "body") %>% bold(i = i, j = j, part = "body")
+}
+
+make_prev_table <- function(domain_name, foot) {
   outs <- outcome_info %>% filter(domain == domain_name)
+  # Two columns per cancer: n/N and % (95% CI)
   wide <- rp %>% filter(outcome %in% outs$outcome) %>%
-    mutate(cell = sprintf("%d/%d (%.1f) [%.1f\u2013%.1f]", x, N, row_pct, ci_lo, ci_hi)) %>%
-    select(variable, level, outcome, cell) %>%
-    pivot_wider(names_from = outcome, values_from = cell)
+    mutate(nN = sprintf("%d/%d", x, N),
+           pc = sprintf("%.1f (%.1f\u2013%.1f)", row_pct, ci_lo, ci_hi)) %>%
+    select(variable, level, outcome, nN, pc) %>%
+    pivot_wider(names_from = outcome, values_from = c(nN, pc))
   rows <- map_dfr(desc_vars$label, function(lab) {
     bind_rows(tibble(variable = lab, level = lab, header = TRUE),
               wide %>% filter(variable == lab) %>% mutate(header = FALSE))
   }) %>%
-    mutate(Characteristic = ifelse(header, level,
-                                   paste0("   ", recode(level, !!!lvl_label))))
-  # Overall prevalence row
-  overall <- map_chr(outs$outcome, function(o) {
+    mutate(Characteristic = ifelse(header, level, recode(level, !!!lvl_label)))
+  overall <- map(outs$outcome, function(o) {
     x <- sum(an[[o]] == "Good"); ci <- 100 * wilson(x, 414)
-    sprintf("%d/414 (%.1f) [%.1f\u2013%.1f]", x, 100 * x / 414, ci[1], ci[2])
+    c(sprintf("%d/414", x), sprintf("%.1f (%.1f\u2013%.1f)", 100 * x / 414, ci[1], ci[2]))
   })
-  df <- bind_rows(
-    tibble(Characteristic = "All physicians", !!outs$outcome[1] := overall[1],
-           !!outs$outcome[2] := overall[2], header = TRUE),
-    rows %>% select(Characteristic, all_of(outs$outcome), header))
-  hdr <- df$header
+  cols <- c(paste0(c("nN_", "pc_"), outs$outcome[1]), paste0(c("nN_", "pc_"), outs$outcome[2]))
+  top <- tibble(Characteristic = "All physicians", header = TRUE)
+  top[cols] <- as.list(c(overall[[1]], overall[[2]]))
+  df <- bind_rows(top, rows %>% select(Characteristic, all_of(cols), header))
+  hdr <- which(df$header)
   df <- df %>% select(-header) %>% mutate(across(everything(), ~ replace_na(.x, "")))
-  names(df) <- c("Characteristic", paste(outs$cancer, "cancer"))
   flextable(df) %>%
-    add_header_lines(title) %>%
-    bold(i = which(hdr), j = 1) %>%
+    set_header_labels(values = setNames(c("Characteristic", rep(c("n/N", "% good (95% CI)"), 2)),
+                                        names(df))) %>%
+    add_header_row(values = c("", paste(outs$cancer, "cancer")), colwidths = c(1, 2, 2)) %>%
+    hline(i = 1, j = 2:5, border = rule_thin, part = "header") %>%
     add_footer_lines(foot) %>%
-    fontsize(size = 9, part = "all") %>% font(fontname = "Times New Roman", part = "all") %>%
-    autofit()
+    style_tab(group_rows = hdr, indent_rows = setdiff(seq_len(nrow(df)), hdr), num_cols = 2:5,
+              widths = c(2.3, 0.85, 1.45, 0.85, 1.45))
 }
 foot_prev <- c(
-  "Cells: n with good outcome / N in category (row %) [95% CI]. The denominator is the number of physicians in that category, so each cell is the prevalence of the good outcome in that group (the submitted table showed column percentages, i.e. the share of all good-outcome physicians who fell in the category).",
-  "95% CI: Wilson score interval.",
+  "Each row gives the prevalence of the good outcome within that group: n with good outcome / N physicians in the category, with the percentage and its Wilson score 95% CI. The submitted table showed column percentages instead (the share of all good-outcome physicians who fell in the category).",
   "Years since graduation (102 missing) and department (108 missing) include imputed values (multiple imputation by chained equations, single completed dataset). Department reclassified: Biochemistry, Community Medicine and Forensic Medicine are non-clinical (16 physicians were coded as clinical in the submitted tables).",
   "Prostate and colorectal scores use different items and cut-offs; prevalences are not directly comparable across the two cancers.")
-tab3 <- make_prev_table("Knowledge",
-  "Table 3 (revised). Prevalence of good prostate and colorectal cancer screening knowledge by physician characteristics (N = 414)",
-  foot_prev)
-tab4 <- make_prev_table("Practice",
-  "Table 4 (revised). Prevalence of good prostate and colorectal cancer screening practice by physician characteristics (N = 414)",
-  foot_prev)
+tab3 <- make_prev_table("Knowledge", foot_prev)
+tab4 <- make_prev_table("Practice", foot_prev)
+ttl3 <- "Prevalence of good prostate and colorectal cancer screening knowledge by physician characteristics (N = 414)"
+ttl4 <- "Prevalence of good prostate and colorectal cancer screening practice by physician characteristics (N = 414)"
 
 
 # -----------------------------------------------------------------------------
@@ -638,39 +694,50 @@ logmsg("  Terms whose significance flips because of the department fix alone: ",
 incons <- rev_main %>% filter((ap < 0.05) != (alo > 1 | ahi < 1))
 logmsg("  CI-vs-p inconsistencies in revised adjusted estimates: ", nrow(incons))
 
-reg_flex <- function(res, outs, title, foot) {
+reg_flex <- function(res, outs, foot) {
+  o1 <- outs$outcome[1]; o2 <- outs$outcome[2]
   d <- res %>% filter(outcome %in% outs$outcome) %>%
-    mutate(COR = fmt_ci(cor, clo, chi), cp = fmt_p(cp),
-           AOR = fmt_ci(aor, alo, ahi), ap = fmt_p(ap)) %>%
-    select(term, outcome, COR, cp, AOR, ap) %>%
-    pivot_wider(names_from = outcome, values_from = c(COR, cp, AOR, ap))
+    mutate(COR = fmt_ci(cor, clo, chi), cpf = fmt_p(cp),
+           AOR = fmt_ci(aor, alo, ahi), apf = fmt_p(ap),
+           csig = cp < 0.05, asig = ap < 0.05) %>%
+    select(term, outcome, COR, cpf, AOR, apf, csig, asig) %>%
+    pivot_wider(names_from = outcome, values_from = c(COR, cpf, AOR, apf, csig, asig))
   rows <- map_dfr(unique(term_map$variable), function(v) {
     tm <- filter(term_map, variable == v)
-    bind_rows(tibble(Characteristic = v, header = TRUE, is_ref = FALSE),
-              tibble(Characteristic = paste0("   ", tm$ref[1], " (ref)"), header = FALSE, is_ref = TRUE),
+    # The reference category is named in the variable's header row (saves a row per variable)
+    bind_rows(tibble(Characteristic = v, refname = tm$ref[1], header = TRUE, is_ref = FALSE),
               tm %>% select(-ref) %>% left_join(d, by = "term") %>%
-                mutate(Characteristic = paste0("   ", level), header = FALSE, is_ref = FALSE))
+                mutate(Characteristic = level, header = FALSE, is_ref = FALSE))
   })
-  o1 <- outs$outcome[1]; o2 <- outs$outcome[2]
-  cols <- c(paste0(c("COR_", "cp_", "AOR_", "ap_"), o1), paste0(c("COR_", "cp_", "AOR_", "ap_"), o2))
+  cols <- c(paste0(c("COR_", "cpf_", "AOR_", "apf_"), o1), paste0(c("COR_", "cpf_", "AOR_", "apf_"), o2))
   df <- rows %>%
     mutate(across(all_of(cols[startsWith(cols, "COR") | startsWith(cols, "AOR")]),
-                  ~ ifelse(is_ref, "1", .x))) %>%
-    select(Characteristic, all_of(cols), header) %>%
-    mutate(across(-header, ~ replace_na(.x, "")))
-  hdr <- df$header; df <- select(df, -header)
-  names(df) <- c("Characteristic", paste0(c("COR (95% CI)", "p", "AOR (95% CI)", "p "), " ", outs$cancer[1]),
-                 paste0(c("COR (95% CI)", "p", "AOR (95% CI)", "p "), " ", outs$cancer[2]))
-  flextable(df) %>%
+                  ~ ifelse(is_ref, "1.00", .x))) %>%
+    mutate(across(all_of(cols), ~ replace_na(.x, "")))
+  flags <- df
+  hdr <- which(df$header); refs <- which(df$is_ref)
+  df <- select(df, Characteristic, all_of(cols))
+  ft <- flextable(df) %>%
     set_header_labels(values = setNames(
       c("Characteristic", rep(c("COR (95% CI)", "p", "AOR (95% CI)", "p"), 2)), names(df))) %>%
     add_header_row(values = c("", paste(outs$cancer, "cancer")), colwidths = c(1, 4, 4)) %>%
-    add_header_lines(title) %>%
-    bold(i = which(hdr), j = 1) %>%
-    add_footer_lines(foot) %>%
-    align(j = 2:9, align = "center", part = "all") %>%
-    fontsize(size = 9, part = "all") %>% font(fontname = "Times New Roman", part = "all") %>%
-    autofit()
+    hline(i = 1, j = 2:9, border = rule_thin, part = "header") %>%
+    vline(j = c(1, 5), border = rule_hair, part = "all") %>%
+    add_footer_lines(c("Bold on blue: p < 0.05. ref = reference category (odds ratio 1.00).", foot)) %>%
+    style_tab(group_rows = hdr, indent_rows = setdiff(seq_len(nrow(df)), hdr), num_cols = 2:9,
+              widths = c(2.6, rep(c(1.2, 0.5, 1.2, 0.5), 2)))
+  for (i in hdr)
+    ft <- compose(ft, i = i, j = 1, part = "body", value = as_paragraph(
+      as_b(flags$Characteristic[i]),
+      as_chunk(paste0("   ref: ", flags$refname[i]),
+               props = fp_text_default(color = "#6B6B6B", italic = TRUE, font.size = 8,
+                                       font.family = "Calibri"))))
+  for (k in 1:2) {
+    o <- outs$outcome[k]; off <- 1 + (k - 1) * 4
+    ft <- mark_sig(ft, which(flags[[paste0("csig_", o)]] %in% TRUE), off + 1:2)
+    ft <- mark_sig(ft, which(flags[[paste0("asig_", o)]] %in% TRUE), off + 3:4)
+  }
+  ft
 }
 
 epv <- map_dfr(outcome_info$outcome, function(o) {
@@ -678,20 +745,20 @@ epv <- map_dfr(outcome_info$outcome, function(o) {
   ev_lab = names(which.min(table(an[[o]]))), k = nrow(term_map), epv = ev / nrow(term_map))
 })
 foot_common <- c(
-  "COR = crude (unadjusted) odds ratio, from a model containing that variable alone. AOR = adjusted odds ratio, from a model containing all eight variables listed. ref = reference category.",
+  "COR = crude (unadjusted) odds ratio, from a model containing that variable alone. AOR = adjusted odds ratio, from a model containing all eight variables listed.",
   "Age is grouped \u226440 vs >40 years because the 51\u201360 (n = 35) and >60 (n = 7) groups were too sparse to estimate (in the submitted model no physician aged >60 had good colorectal practice, giving a non-estimable OR of 0.00).",
   paste0("Years since graduation (102 missing) and department (108 missing) include imputed values; Table S3 repeats the models in the complete-case sample (n = ", nrow(an_cc), "). Department reclassified as in Table 3."),
   "General cancer-screening awareness is a single yes/no item asking whether the physician knows about cancer screening; it is not the disease-specific knowledge score. Perceived usefulness is a single yes/no item.",
   "No hospital-site identifier is available in the dataset, so estimates are not adjusted for site."
 )
+ttl5 <- "Factors associated with good prostate and colorectal cancer screening knowledge: unadjusted and adjusted logistic regression (N = 414)"
+ttl6 <- "Factors associated with good prostate and colorectal cancer screening practice: unadjusted and adjusted Firth penalized logistic regression (N = 414)"
 tab5 <- reg_flex(rev_main, filter(outcome_info, domain == "Knowledge"),
-  "Table 5 (revised). Factors associated with good prostate and colorectal cancer screening KNOWLEDGE: unadjusted and adjusted logistic regression (N = 414)",
   c(foot_common,
     sprintf("Maximum-likelihood logistic regression; 95%% CIs are profile-likelihood intervals and p-values are likelihood-ratio tests, so a CI excludes 1 exactly when p < 0.05. Events (smaller outcome category): prostate %d (poor knowledge), colorectal %d (good knowledge); 9 estimated parameters (EPV %.1f and %.1f).",
             epv$events[1], epv$events[2], epv$epv[1], epv$epv[2]),
     "This is the model printed as 'Table 5 \u2013 practice' in the submitted manuscript; the submitted numbers were from this knowledge model."))
 tab6 <- reg_flex(rev_main, filter(outcome_info, domain == "Practice"),
-  "Table 6 (revised). Factors associated with good prostate and colorectal cancer screening PRACTICE: unadjusted and adjusted Firth penalized logistic regression (N = 414)",
   c(foot_common,
     sprintf("Firth penalized-likelihood logistic regression (Heinze & Schemper 2002), used because events per parameter were below or close to 10 (prostate %d good-practice events, EPV %.1f; colorectal %d, EPV %.1f). 95%% CIs are profile penalized-likelihood intervals; p-values are penalized likelihood-ratio tests. Maximum-likelihood estimates are given in Table S2.",
             epv$events[3], epv$epv[3], epv$events[4], epv$epv[4]),
@@ -740,31 +807,45 @@ logmsg("\n# 9. Diagnostics"); for (i in seq_len(nrow(diag_tab)))
 names(diag_tab)[6:9] <- c("Hosmer\u2013Lemeshow \u03c7\u00b2 (df), p", "Nagelkerke R\u00b2",
                           "AUC (95% CI)", "Max VIF")
 tabS1 <- flextable(diag_tab) %>%
-  add_header_lines("Table S1. Events per parameter and fit of the four revised models") %>%
   add_footer_lines(c("Events = smaller outcome category; k = estimated parameters (intercept excluded); EPV = events per parameter. The submitted models had k = 11 (age in four groups).",
                      "Nagelkerke R\u00b2 uses the unpenalized log-likelihood evaluated at the model estimates. AUC 95% CI by Hanley & McNeil. Max VIF = largest generalised VIF, GVIF^(1/(2\u00b7df)) squared, from the ML fit.")) %>%
-  fontsize(size = 9, part = "all") %>% font(fontname = "Times New Roman", part = "all") %>% autofit()
+  style_tab(num_cols = 2:9, widths = c(2.65, 0.7, 0.9, 0.35, 0.5, 1.5, 0.8, 1.3, 0.7))
+ttlS1 <- "Events per parameter and fit of the four revised models"
 
-sens_flex <- function(a, b, a_lab, b_lab, title, foot, outs) {
-  d <- left_join(a %>% filter(outcome %in% outs) %>% transmute(term, outcome, A = fmt_ci(aor, alo, ahi), pA = fmt_p(ap)),
-                 b %>% filter(outcome %in% outs) %>% transmute(term, outcome, B = fmt_ci(aor, alo, ahi), pB = fmt_p(ap)),
+sens_flex <- function(a, b, a_lab, b_lab, foot, outs) {
+  d <- left_join(a %>% filter(outcome %in% outs) %>%
+                   transmute(term, outcome, A = fmt_ci(aor, alo, ahi), pA = fmt_p(ap), sA = ap < 0.05),
+                 b %>% filter(outcome %in% outs) %>%
+                   transmute(term, outcome, B = fmt_ci(aor, alo, ahi), pB = fmt_p(ap), sB = ap < 0.05),
                  by = c("term", "outcome")) %>%
     left_join(term_map, by = "term") %>%
-    left_join(outcome_info %>% select(outcome, cancer, domain), by = "outcome") %>%
-    transmute(Outcome = paste(cancer, tolower(domain)),
-              Term = paste0(variable, ": ", level, " vs ", ref), A, pA, B, pB)
-  names(d) <- c("Outcome", "Term", paste(a_lab, "AOR (95% CI)"), "p", paste(b_lab, "AOR (95% CI)"), "p ")
-  flextable(d) %>% merge_v(j = 1) %>% valign(j = 1, valign = "top") %>%
-    add_header_lines(title) %>% add_footer_lines(foot) %>%
-    fontsize(size = 9, part = "all") %>% font(fontname = "Times New Roman", part = "all") %>% autofit()
+    left_join(outcome_info %>% select(outcome, label), by = "outcome")
+  rows <- map_dfr(outs, function(o) {
+    dd <- filter(d, outcome == o)
+    bind_rows(tibble(Term = dd$label[1], header = TRUE),
+              dd %>% transmute(Term = paste0(variable, ": ", level, " vs ", ref), A, pA, B, pB, sA, sB,
+                               header = FALSE))
+  })
+  hdr <- which(rows$header)
+  df <- rows %>% select(Term, A, pA, B, pB) %>% mutate(across(everything(), ~ replace_na(.x, "")))
+  ft <- flextable(df) %>%
+    set_header_labels(Term = "Outcome / term", A = "AOR (95% CI)", pA = "p", B = "AOR (95% CI)", pB = "p") %>%
+    add_header_row(values = c("", a_lab, b_lab), colwidths = c(1, 2, 2)) %>%
+    hline(i = 1, j = 2:5, border = rule_thin, part = "header") %>%
+    vline(j = c(1, 3), border = rule_hair, part = "all") %>%
+    add_footer_lines(c("Bold on blue: p < 0.05.", foot)) %>%
+    style_tab(group_rows = hdr, indent_rows = setdiff(seq_len(nrow(df)), hdr), num_cols = 2:5,
+              widths = c(2.9, 1.4, 0.6, 1.4, 0.6), body_size = 8.5)
+  ft <- mark_sig(ft, which(rows$sA %in% TRUE), 2:3)
+  mark_sig(ft, which(rows$sB %in% TRUE), 4:5)
 }
-tabS2 <- sens_flex(rev_main, rev_ml, "Firth", "ML",
-  "Table S2. Practice models: Firth penalized vs maximum-likelihood adjusted odds ratios",
+ttlS2 <- "Practice models: Firth penalized vs maximum-likelihood adjusted odds ratios"
+ttlS3 <- "Sensitivity analysis: adjusted odds ratios with and without imputed covariate values"
+tabS2 <- sens_flex(rev_main, rev_ml, "Firth penalized (Table 6)", "Maximum likelihood",
   "Same specification as Table 6. Both columns use profile (penalized) likelihood CIs and likelihood-ratio p-values.",
   c("prac_prostate", "prac_colon"))
 tabS3 <- sens_flex(rev_main, rev_cc, "Imputed data (N = 414)",
   sprintf("Complete cases (n = %d)", nrow(an_cc)),
-  "Table S3. Sensitivity analysis: adjusted odds ratios with and without imputed covariate values",
   "Complete cases = physicians with observed years since graduation and department. Estimators as in Tables 5 (ML) and 6 (Firth).",
   outcome_info$outcome)
 
@@ -806,33 +887,76 @@ for (i in seq_len(nrow(sig)))
   logmsg(sprintf("    %s | %s: AOR %s, p = %s (%s)", sig$label[i], sig$term[i],
                  fmt_ci(sig$aor[i], sig$alo[i], sig$ahi[i]), fmt_p(sig$ap[i]), sig$method[i]))
 
-chg_flex <- orig_fit %>%
+orig_term_label <- c(
+  "age41-50" = "Age 41\u201350 vs \u226440", "age51-60" = "Age 51\u201360 vs \u226440",
+  "age60+" = "Age >60 vs \u226440", "SexFemale" = "Female vs male",
+  "FamilyYes" = "Family history of cancer", "dgraduation6-10" = "Graduated 6\u201310 vs <6 years",
+  "dgraduation>10" = "Graduated >10 vs <6 years", "dx_self_cancerYes" = "Personal history of cancer",
+  "know_ca_scrnYes" = "General screening awareness", "att_ca_scrnYes" = "Perceived usefulness",
+  "deptClinical" = "Clinical vs non-clinical department")
+chg <- orig_fit %>%
   mutate(rev_term = coalesce(orig_term_map[term], term)) %>%
   left_join(rev_main %>% select(outcome, term, aor, alo, ahi, ap), by = c("outcome", "rev_term" = "term")) %>%
   left_join(outcome_info %>% select(outcome, label), by = "outcome") %>%
-  transmute(`Submitted table` = ifelse(startsWith(outcome, "know"),
-                                       "Table 5 (titled 'practice'; numbers are the knowledge model)",
-                                       "Table 6 (practice)"),
-            `Correct outcome` = label, Term = term,
-            `Submitted AOR (95% CI), Wald p` = ifelse(is.na(lo) | hi > 1000,
-                 sprintf("%.2f (not estimable), %s", or, fmt_p(p_wald)),
-                 sprintf("%s, %s", fmt_ci(or, lo, hi), fmt_p(p_wald))),
-            `Revised AOR (95% CI), LR p` = sprintf("%s, %s", fmt_ci(aor, alo, ahi), fmt_p(ap)),
-            `Change in significance` = ifelse((p_wald < 0.05) != (ap < 0.05), "CHANGED", "")) %>%
-  flextable() %>% merge_v(j = 1:2) %>% valign(j = 1:2, valign = "top") %>%
-  add_header_lines("Appendix A. Submitted vs revised adjusted odds ratios, term by term") %>%
-  add_footer_lines(c("Submitted: glm on the locked dataset, age in four groups, department as originally coded; profile CI with Wald p (as printed by gtsummary). An OR of 0.00 with no CI in the submitted Table 6 is shown here at its non-converged value.",
-                     "Revised: age \u226440 vs >40 (all three older age rows map to the single >40 row), corrected department, ML for knowledge and Firth for practice; profile CI with LR p.")) %>%
-  fontsize(size = 8, part = "all") %>% font(fontname = "Times New Roman", part = "all") %>% autofit()
+  mutate(grp = ifelse(startsWith(outcome, "know"),
+                      paste0(label, ": submitted as Table 5 under a 'practice' title"),
+                      paste0(label, ": submitted as Table 6")),
+         Term = orig_term_label[term],
+         Sub = ifelse(is.na(lo) | hi > 1000, sprintf("%.2f (not estimable)", or), fmt_ci(or, lo, hi)),
+         pS = fmt_p(p_wald),
+         Rev = ifelse(term %in% c("age51-60", "age60+"), "\u2033 (merged into >40)", fmt_ci(aor, alo, ahi)),
+         pR = ifelse(term %in% c("age51-60", "age60+"), "", fmt_p(ap)),
+         changed = (p_wald < 0.05) != (ap < 0.05) & !term %in% c("age51-60", "age60+"),
+         Change = ifelse(changed, ifelse(ap < 0.05, "now p < 0.05", "now p \u2265 0.05"), ""))
+chg_rows <- map_dfr(unique(chg$grp), function(g)
+  bind_rows(tibble(Term = g, header = TRUE),
+            filter(chg, grp == g) %>% select(Term, Sub, pS, Rev, pR, Change, changed) %>% mutate(header = FALSE)))
+hdrA <- which(chg_rows$header)
+chg_flex <- chg_rows %>% select(Term, Sub, pS, Rev, pR, Change) %>%
+  mutate(across(everything(), ~ replace_na(.x, ""))) %>%
+  flextable() %>%
+  set_header_labels(Term = "Outcome / term", Sub = "AOR (95% CI)", pS = "Wald p",
+                    Rev = "AOR (95% CI)", pR = "LR p", Change = "Significance") %>%
+  add_header_row(values = c("", "Submitted", "Revised", ""), colwidths = c(1, 2, 2, 1)) %>%
+  hline(i = 1, j = 2:5, border = rule_thin, part = "header") %>%
+  vline(j = c(1, 3, 5), border = rule_hair, part = "all") %>%
+  add_footer_lines(c("Amber rows: the term crosses p = 0.05 between the submitted and revised analyses.",
+                     "Submitted: glm on the locked dataset, age in four groups, department as originally coded; profile CI with Wald p (as printed by gtsummary).",
+                     "Revised: age \u226440 vs >40 (the three older age rows map to the single >40 row), corrected department, ML for knowledge and Firth for practice; profile CI with LR p.")) %>%
+  style_tab(group_rows = hdrA, indent_rows = setdiff(seq_len(nrow(chg_rows)), hdrA), num_cols = 2:6,
+            body_size = 8.5, widths = c(2.2, 1.35, 0.55, 1.35, 0.55, 0.9)) %>%
+  bg(i = which(chg_rows$changed %in% TRUE), bg = fill_chg, part = "body") %>%
+  bold(i = which(chg_rows$changed %in% TRUE), j = 6, part = "body")
+ttlA <- "Submitted vs revised adjusted odds ratios, term by term"
 
-pct_flex <- pct_changes %>%
-  transmute(Table = table, Cancer = cancer, Variable = variable, Level = level,
-            `Submitted column %` = sprintf("%s (%.1f)", submitted_n_good, submitted_column_pct),
-            `Revised n/N (row %)` = sprintf("%d/%d (%.1f)", revised_n_good, revised_N_in_category, revised_row_pct)) %>%
-  flextable() %>% merge_v(j = 1:3) %>% valign(j = 1:3, valign = "top") %>%
-  add_header_lines("Appendix B. Tables 3 and 4: submitted column percentages vs revised row percentages") %>%
+# Appendix B: wide, one pair of columns per outcome
+pb <- pct_changes %>%
+  mutate(o = paste(table, cancer),
+         Sub = sprintf("%.1f", submitted_column_pct),
+         Rev = sprintf("%d/%d (%.1f)", revised_n_good, revised_N_in_category, revised_row_pct),
+         lev = recode(level, !!!lvl_label)) %>%
+  select(variable, lev, o, Sub, Rev) %>%
+  pivot_wider(names_from = o, values_from = c(Sub, Rev))
+ocols <- c("Table 3 Prostate", "Table 3 Colorectal", "Table 4 Prostate", "Table 4 Colorectal")
+pcols <- as.vector(rbind(paste0("Sub_", ocols), paste0("Rev_", ocols)))
+pb_rows <- map_dfr(desc_vars$label, function(lab)
+  bind_rows(tibble(Characteristic = lab, header = TRUE),
+            filter(pb, variable == lab) %>% mutate(Characteristic = lev, header = FALSE)))
+hdrB <- which(pb_rows$header)
+pct_flex <- pb_rows %>% select(Characteristic, all_of(pcols)) %>%
+  mutate(across(everything(), ~ replace_na(.x, ""))) %>%
+  flextable() %>%
+  set_header_labels(values = setNames(c("Characteristic", rep(c("Submitted col %", "Revised n/N (row %)"), 4)),
+                                      c("Characteristic", pcols))) %>%
+  add_header_row(values = c("", "Prostate", "Colorectal", "Prostate", "Colorectal"),
+                 colwidths = c(1, 2, 2, 2, 2)) %>%
+  add_header_row(values = c("", "Table 3: knowledge", "Table 4: practice"), colwidths = c(1, 4, 4)) %>%
+  hline(i = 1:2, j = 2:9, border = rule_thin, part = "header") %>%
+  vline(j = c(1, 3, 5, 7), border = rule_hair, part = "all") %>%
   add_footer_lines("Submitted counts differ from revised counts only in the Department rows (16 physicians reclassified to non-clinical).") %>%
-  fontsize(size = 8, part = "all") %>% font(fontname = "Times New Roman", part = "all") %>% autofit()
+  style_tab(group_rows = hdrB, indent_rows = setdiff(seq_len(nrow(pb_rows)), hdrB), num_cols = 2:9,
+            body_size = 8, widths = c(1.8, rep(c(0.7, 1.2), 4)))
+ttlB <- "Tables 3 and 4: submitted column percentages vs revised row percentages"
 
 
 # -----------------------------------------------------------------------------
@@ -863,27 +987,165 @@ fig <- ggplot(fig_dat, aes(x = aor, y = lab, colour = sig)) +
 # -----------------------------------------------------------------------------
 logmsg("\n# 12. Outputs")
 docx_path <- file.path(out_dir, "Reviewer1_corrected_tables.docx")
+fig_path <- file.path(out_dir, "Figure1_revised_practice_models.png")
+safe_write(ggsave(fig_path, fig, width = 10, height = 5.5, dpi = 300), fig_path)
+
+# --- Document helpers --------------------------------------------------------
+tx  <- function(x, size = 10.5, bold = FALSE, italic = FALSE, color = "#1F1F1F")
+  ftext(x, fp_text(font.family = "Calibri", font.size = size, bold = bold, italic = italic, color = color))
+par_ <- function(..., pb = 4, pt = 0, align = "left", kwn = FALSE, shade = NULL, bl = NULL)
+  fpar(..., fp_p = fp_par(text.align = align, padding.bottom = pb, padding.top = pt, line_spacing = 1.05,
+                          keep_with_next = kwn, shading.color = if (is.null(shade)) "transparent" else shade,
+                          border.left = if (is.null(bl)) fp_border(width = 0) else bl,
+                          padding.left = if (is.null(bl)) 0 else 8))
+bullet <- function(doc, ..., shade = NULL, bl = NULL)
+  body_add_fpar(doc, par_(tx("\u25AA  ", color = col_rule, bold = TRUE), ..., pb = 3, shade = shade, bl = bl))
+caption <- function(doc, num, title)
+  body_add_fpar(doc, par_(tx(paste0(num, "  "), size = 11.5, bold = TRUE, color = col_rule),
+                          tx(title, size = 11.5, bold = TRUE), pb = 6, kwn = TRUE))
+footer_blk <- block_list(fpar(
+  ftext("Project 9 \u00b7 Prostate and colorectal screening KAP \u00b7 Reviewer 1 corrected results \u00b7 page ",
+        fp_text(font.family = "Calibri", font.size = 8, color = "#7A7A7A")),
+  run_word_field("PAGE", prop = fp_text(font.family = "Calibri", font.size = 8, color = "#7A7A7A")),
+  fp_p = fp_par(text.align = "right")))
+sect_props <- function(orient) prop_section(
+  page_size = page_size(orient = orient),
+  page_margins = page_mar(top = 0.75, bottom = 0.75, left = 0.68, right = 0.68, header = 0.4, footer = 0.4),
+  type = "nextPage", footer_default = footer_blk)
+sect <- function(orient) block_section(prop_section(
+  page_size = page_size(orient = orient),
+  page_margins = page_mar(top = 0.75, bottom = 0.75, left = 0.68, right = 0.68, header = 0.4, footer = 0.4),
+  type = "nextPage", footer_default = footer_blk))
+
+# --- Key numbers for the cover page -------------------------------------------
+fh_k <- filter(orig_fit, outcome == "know_colon", term == "FamilyYes")
+fh_p <- filter(orig_fit, outcome == "prac_colon", term == "FamilyYes")
+n_chg <- sum(chg$changed, na.rm = TRUE)
+sig_lines <- sig %>% left_join(term_map %>% select(term, variable, level, ref), by = "term") %>%
+  mutate(txt = sprintf("%s: %s (%s vs %s), AOR %s", label, variable, level, ref, fmt_ci(aor, alo, ahi)))
+
 doc <- read_docx() %>%
-  body_add_par("Reviewer 1: corrected tables (prostate and colorectal cancer screening, N = 414)", style = "heading 1") %>%
-  body_add_par(paste0("Generated by Review/fix_reviewer1_issues.R on ", format(Sys.Date()),
-                      ". Replace manuscript Tables 3\u20136 with Tables 3\u20136 below; add S1\u2013S3 as supplementary tables. Appendices A\u2013B are for the authors and the response letter, not for publication.")) %>%
-  body_add_flextable(tab3) %>% body_add_break() %>%
-  body_add_flextable(tab4) %>% body_add_break() %>%
-  body_add_flextable(tab5) %>% body_add_break() %>%
-  body_add_flextable(tab6) %>% body_add_break() %>%
-  body_add_flextable(tabS1) %>% body_add_par("") %>%
-  body_add_flextable(tabS2) %>% body_add_break() %>%
-  body_add_flextable(tabS3) %>% body_add_break() %>%
-  body_add_flextable(chg_flex) %>% body_add_break() %>%
-  body_add_flextable(pct_flex)
+  body_add_fpar(par_(tx("PROJECT 9 \u00b7 REVIEWER 1 RESPONSE", size = 9, bold = TRUE, color = col_rule), pb = 2, pt = 0)) %>%
+  body_add_fpar(par_(tx("Corrected results tables", size = 24, bold = TRUE), pb = 2, pt = 10)) %>%
+  body_add_fpar(par_(tx("Knowledge and practice of prostate and colorectal cancer screening among physicians, Rangpur, Bangladesh (N = 414)",
+                        size = 12, color = "#4A4A4A"), pb = 4)) %>%
+  body_add_fpar(par_(tx(paste0("Generated by Review/fix_reviewer1_issues.R on ", format(Sys.Date(), "%d %B %Y"),
+                               ". Every number is recomputed from Data/Knownledge_data2.dta."),
+                        size = 9, italic = TRUE, color = "#7A7A7A"), pb = 10)) %>%
+  body_add_fpar(par_(tx("What changed", size = 13, bold = TRUE, color = col_rule), pb = 6, kwn = TRUE)) %>%
+  bullet(tx("Table 5 was the knowledge model under a practice title. ", bold = TRUE),
+         tx(sprintf("Colorectal family history %.2f (%.2f\u2013%.2f) is a knowledge estimate; the practice estimate is %.2f (%.2f\u2013%.2f). Table 5 now reports knowledge and Table 6 practice.",
+                    fh_k$or, fh_k$lo, fh_k$hi, fh_p$or, fh_p$lo, fh_p$hi))) %>%
+  bullet(tx("Tables 3 and 4 now show prevalence (row) percentages. ", bold = TRUE),
+         tx(sprintf("Example: good prostate practice among physicians aged \u226440 was printed as %.1f%%; the prevalence is %d/%d = %.1f%%.",
+                    ex$submitted_column_pct, ex$revised_n_good, ex$revised_N_in_category, ex$revised_row_pct))) %>%
+  bullet(tx("Sparse data handled. ", bold = TRUE),
+         tx("Age grouped \u226440 vs >40 (removes the non-estimable 0.00 for >60), Firth penalized regression for the practice outcomes, and crude and adjusted odds ratios side by side.")) %>%
+  bullet(tx("CIs and p-values now agree. ", bold = TRUE),
+         tx("Both come from the same (penalized) likelihood: profile CIs with likelihood-ratio p-values.")) %>%
+  bullet(tx("Department coding corrected. ", bold = TRUE),
+         tx("16 physicians in Biochemistry, Community Medicine and Forensic Medicine had been coded as clinical. This alone changes three colorectal-practice results."),
+         shade = fill_chg) %>%
+  bullet(tx(sprintf("%d adjusted estimates cross p = 0.05 ", n_chg), bold = TRUE),
+         tx("between the submitted and revised analyses (amber rows in Appendix A).")) %>%
+  body_add_fpar(par_(tx("Revised associations with p < 0.05", size = 13, bold = TRUE, color = col_rule),
+                     pb = 6, pt = 10, kwn = TRUE))
+for (l in sig_lines$txt) doc <- bullet(doc, tx(l))
+doc <- doc %>%
+  body_add_fpar(par_(tx("Contents", size = 13, bold = TRUE, color = col_rule), pb = 6, pt = 10, kwn = TRUE))
+contents <- c("Table 3" = ttl3, "Table 4" = ttl4, "Table 5" = ttl5, "Table 6" = ttl6,
+              "Figure 1" = "Adjusted odds ratios for good screening practice (Firth)",
+              "Table S1" = ttlS1, "Table S2" = ttlS2, "Table S3" = ttlS3,
+              "Appendix A" = ttlA, "Appendix B" = ttlB)
+for (k in names(contents))
+  doc <- body_add_fpar(doc, par_(tx(paste0(k, "   "), size = 9.5, bold = TRUE, color = col_rule),
+                                 tx(contents[[k]], size = 9.5), pb = 2))
+doc <- doc %>%
+  body_add_fpar(par_(tx("How to read the tables. ", size = 9, bold = TRUE),
+                     tx("Shaded rows name a variable; indented rows are its categories. Estimates with p < 0.05 are bold on light blue. Amber marks a change in significance. Replace manuscript Tables 3\u20136 and Figure 1 with the versions here; S1\u2013S3 are supplementary. Appendices A\u2013B are for the authors and the response letter only.",
+                        size = 9), pb = 4, pt = 12, shade = "#F3F5F7", bl = fp_border(color = col_rule, width = 3))) %>%
+  body_end_block_section(sect("portrait")) %>%
+  # Tables 3-4 (portrait)
+  caption("Table 3", ttl3) %>% body_add_flextable(tab3, keepnext = TRUE) %>% body_add_break() %>%
+  caption("Table 4", ttl4) %>% body_add_flextable(tab4, keepnext = TRUE) %>%
+  body_end_block_section(sect("portrait")) %>%
+  # Tables 5-6, Figure 1, S1 (landscape)
+  caption("Table 5", ttl5) %>% body_add_flextable(tab5, keepnext = TRUE) %>% body_add_break() %>%
+  caption("Table 6", ttl6) %>% body_add_flextable(tab6, keepnext = TRUE) %>% body_add_break() %>%
+  caption("Figure 1", "Adjusted odds ratios for good prostate and colorectal cancer screening practice (Firth penalized logistic regression, Table 6)") %>%
+  body_add_img(fig_path, width = 9.2, height = 5.06) %>%
+  body_add_fpar(par_(tx("Points: adjusted odds ratios; bars: 95% profile penalized-likelihood CIs; log scale. Blue: p < 0.05; amber: p \u2265 0.05. Reference categories in brackets; age grouped \u226440 vs >40 years, so no age-category estimate is omitted.",
+                        size = 8, color = "#4A4A4A"), pt = 4)) %>%
+  body_add_break() %>%
+  caption("Table S1", ttlS1) %>% body_add_flextable(tabS1, keepnext = TRUE) %>%
+  body_end_block_section(sect("landscape")) %>%
+  # S2, S3, Appendix A (portrait)
+  caption("Table S2", ttlS2) %>% body_add_flextable(tabS2, keepnext = TRUE) %>% body_add_break() %>%
+  caption("Table S3", ttlS3) %>% body_add_flextable(tabS3) %>% body_add_break() %>%
+  caption("Appendix A", ttlA) %>% body_add_flextable(chg_flex) %>%
+  body_end_block_section(sect("portrait")) %>%
+  # Appendix B (landscape)
+  caption("Appendix B", ttlB) %>% body_add_flextable(pct_flex, keepnext = TRUE) %>%
+  # The last section is the document default (ending it explicitly adds a blank page)
+  body_set_default_section(sect_props("landscape"))
 safe_write(print(doc, target = docx_path), docx_path)
 
 safe_write(write.csv(model_changes, file.path(out_dir, "reviewer1_model_changes.csv"), row.names = FALSE),
            file.path(out_dir, "reviewer1_model_changes.csv"))
 safe_write(write.csv(pct_changes, file.path(out_dir, "reviewer1_percentage_changes.csv"), row.names = FALSE),
            file.path(out_dir, "reviewer1_percentage_changes.csv"))
-fig_path <- file.path(out_dir, "Figure1_revised_practice_models.png")
-safe_write(ggsave(fig_path, fig, width = 10, height = 5.5, dpi = 300), fig_path)
+# -----------------------------------------------------------------------------
+# 13. Interactive explainer (HTML)
+#     reviewer1_explainer_template.html holds the page; this step injects the
+#     numbers computed above as JSON, so the page never carries a hand-typed
+#     estimate. Output: Reviewer1_response_explainer.html (self-contained).
+# -----------------------------------------------------------------------------
+tpl_path  <- file.path(out_dir, "reviewer1_explainer_template.html")
+html_path <- file.path(out_dir, "Reviewer1_response_explainer.html")
+if (file.exists(tpl_path)) {
+  est <- function(res, series) res %>%
+    transmute(outcome, term, series = series, or = aor, lo = alo, hi = ahi, p = ap)
+  sub_age <- orig_fit %>% filter(startsWith(term, "age")) %>%
+    transmute(outcome, term, series = "submitted", or, lo, hi, p = p_wald)
+  sub_main <- orig_fit %>% filter(!startsWith(term, "age")) %>%
+    transmute(outcome, term, series = "submitted", or, lo, hi, p = p_wald)
+  clean <- function(df) df %>% mutate(across(c(or, lo, hi), ~ ifelse(is.finite(.x) & .x < 1e4 & .x > 1e-4, .x, NA)))
+  estimates <- bind_rows(clean(sub_main), clean(sub_age),
+                         est(rev_main, "revised"), est(rev_ml, "revised_ml"),
+                         est(rev_cc, "complete_case"), est(rev_olddept, "old_dept"),
+                         rev_main %>% transmute(outcome, term, series = "crude", or = cor, lo = clo, hi = chi, p = cp))
+  dept_tab <- tibble(dept = dept_lab) %>% filter(!is.na(dept)) %>% count(dept) %>%
+    mutate(submitted = ifelse(dept %in% non_clinical_submitted, "Non-clinical", "Clinical"),
+           corrected = ifelse(dept %in% non_clinical_correct, "Non-clinical", "Clinical"))
+  age_sep <- an %>% count(age4, prac_colon) %>% pivot_wider(names_from = prac_colon, values_from = n, values_fill = 0)
+  fam <- map_dfr(c("know_colon", "prac_colon", "know_prostate", "prac_prostate"), function(o) {
+    t <- table(an$Family, an[[o]])
+    tibble(outcome = o, yes_good = t["Yes", "Good"], yes_poor = t["Yes", "Poor"],
+           no_good = t["No", "Good"], no_poor = t["No", "Poor"])
+  })
+  payload <- list(
+    generated = format(Sys.Date(), "%d %B %Y"),
+    outcomes = outcome_info,
+    terms = bind_rows(term_map %>% mutate(order = row_number()),
+                      tibble(term = c("age41-50", "age51-60", "age60+"), variable = "Age (years)",
+                             level = c("41\u201350", "51\u201360", ">60"), ref = "\u226440", order = 0.5)),
+    estimates = estimates,
+    pct = pct_changes,
+    epv = epv, diagnostics = diag_tab %>% setNames(c("outcome", "estimator", "events", "k", "epv",
+                                                       "hl", "r2", "auc", "vif")),
+    dept = dept_tab, age_sep = age_sep, family = fam,
+    n_cc = nrow(an_cc),
+    phi = list(prostate = phi(an$know_ca_scrn, yn(raw$know_prost_scrn)),
+               colorectal = phi(an$know_ca_scrn, yn(raw$know_colon_ca))),
+    example = list(submitted = ex$submitted_column_pct, n = ex$revised_n_good,
+                   N = ex$revised_N_in_category, row = ex$revised_row_pct),
+    rel_age = list(n4555 = n_4555, n_nonmiss = n_age_rel)
+  )
+  json <- jsonlite::toJSON(payload, dataframe = "rows", na = "null", digits = 6, auto_unbox = TRUE)
+  tpl  <- paste(readLines(tpl_path, encoding = "UTF-8"), collapse = "\n")
+  html <- sub("/*__DATA__*/null", json, tpl, fixed = TRUE)
+  safe_write(writeLines(html, html_path, useBytes = TRUE), html_path)
+} else logmsg("  (no explainer template found; skipped the HTML)")
 
 writeLines(log_lines, log_file)
 cat("Log written to", log_file, "\n")

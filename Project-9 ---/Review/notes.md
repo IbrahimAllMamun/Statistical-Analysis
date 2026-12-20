@@ -1,6 +1,7 @@
 # Reviewer 1: what is fixed, and what still needs a manual rewrite
 
-Companion to `fix_reviewer1_issues.R`. Numbers come from `fix_reviewer1_log.txt` and
+Companion to `fix_reviewer1_issues.R`. For a guided, interactive version of everything below, with
+draft responses you can copy, open `Reviewer1_response_explainer.html` in a browser. Numbers come from `fix_reviewer1_log.txt` and
 `Reviewer1_corrected_tables.docx`. Re-run the script first if the data change:
 
 ```bash

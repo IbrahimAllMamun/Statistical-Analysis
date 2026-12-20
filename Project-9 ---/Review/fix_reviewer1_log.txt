@@ -1,4 +1,4 @@
-fix_reviewer1_issues.R run on 2026-12-17 11:41 (R version 4.3.3 (2024-02-29))
+fix_reviewer1_issues.R run on 2026-12-20 10:33 (R version 4.3.3 (2024-02-29))
 
 # 1. Raw data: 414 rows x 58 columns
 
@@ -78,7 +78,8 @@ fix_reviewer1_issues.R run on 2026-12-17 11:41 (R version 4.3.3 (2024-02-29))
     Good colorectal cancer screening practice | deptClinical: AOR 2.08 (1.06–4.41), p = 0.033 (Firth)
 
 # 12. Outputs
+  wrote Review/Figure1_revised_practice_models.png
   wrote Review/Reviewer1_corrected_tables.docx
   wrote Review/reviewer1_model_changes.csv
   wrote Review/reviewer1_percentage_changes.csv
-  wrote Review/Figure1_revised_practice_models.png
+  wrote Review/Reviewer1_response_explainer.html
