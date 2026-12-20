@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 9 · Reviewer 1: comments, findings and responses</title>
+<!--
+  TEMPLATE. Do not open this file directly: fix_reviewer1_issues.R injects the
+  analysis results in place of the DATA placeholder and writes
+  Reviewer1_response_explainer.html. Edit wording here, then re-run the script.
+-->
+<style>
+:root{
+  --bg:#F7F8FA; --panel:#FFFFFF; --ink:#1D2330; --muted:#5B6474; --line:#E2E6EC; --soft:#F0F3F7;
+  --blue:#0072B2; --sky:#56B4E9; --amber:#E69F00; --green:#009E73; --grey:#7A818C; --dark:#3A3F48;
+  --blue-soft:#E3F0F9; --amber-soft:#FDF1D8; --green-soft:#DDF2EA; --grey-soft:#ECEEF1;
+  --radius:12px; --shadow:0 1px 2px rgba(20,30,50,.06),0 4px 16px rgba(20,30,50,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12161D; --panel:#1A2029; --ink:#E7EAF0; --muted:#A2AAB8; --line:#2C3440; --soft:#212835;
+    --blue-soft:#13314A; --amber-soft:#3A2D10; --green-soft:#103329; --grey-soft:#262C36; --dark:#C9CED6;
+    --shadow:none; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--blue)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.hero{background:linear-gradient(180deg,var(--panel),var(--bg));border-bottom:1px solid var(--line);padding:36px 0 28px}
+.kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);font-weight:700}
+h1{font-size:30px;line-height:1.2;margin:6px 0 8px}
+h2{font-size:21px;margin:0 0 4px}
+h3{font-size:16px;margin:0 0 6px}
+.lede{color:var(--muted);max-width:820px;margin:0}
+nav.toc{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13px;padding:5px 10px;border-radius:999px}
+nav.toc a:hover,nav.toc a.on{background:var(--blue-soft);color:var(--blue)}
+section{padding:34px 0 6px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:860px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:22px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.tile:hover{border-color:var(--blue)}
+.tile .n{font-size:28px;font-weight:700;line-height:1.1}
+.tile .l{color:var(--muted);font-size:13px}
+.tile .bar{height:4px;border-radius:2px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-resolved{background:var(--green-soft);color:var(--green)}
+.s-partial{background:var(--blue-soft);color:var(--blue)}
+.s-author{background:var(--amber-soft);color:#A86F00}
+.s-prose{background:var(--grey-soft);color:var(--dark)}
+@media (prefers-color-scheme: dark){.s-author{color:var(--amber)}}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.toolbar input[type=search]{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);min-width:220px;flex:1;max-width:340px}
+.toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.count{color:var(--muted);font-size:13px;margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
+.card>button.head{all:unset;box-sizing:border-box;display:grid;grid-template-columns:56px 1fr auto 20px;gap:12px;align-items:center;width:100%;padding:14px 16px;cursor:pointer}
+.card>button.head:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.sec{font-weight:700;color:var(--blue);font-size:14px}
+.ttl{font-weight:600}
+.ttl small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.chev{transition:transform .2s;color:var(--muted);display:inline-flex}
+.card.open .chev{transform:rotate(90deg)}
+.body{display:none;border-top:1px solid var(--line);padding:4px 16px 16px}
+.card.open .body{display:block}
+.step{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step .k{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+@media (max-width:640px){.step{grid-template-columns:1fr;gap:4px}}
+.step ul{margin:4px 0;padding-left:18px}
+blockquote{margin:0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);background:var(--soft);border-radius:0 8px 8px 0}
+.resp{position:relative;background:var(--blue-soft);border-radius:8px;padding:10px 12px;padding-right:76px}
+.resp .copy{position:absolute;top:8px;right:8px}
+.btn{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--blue);color:var(--blue);background:var(--panel);border-radius:6px;padding:3px 9px;cursor:pointer}
+.btn:hover{background:var(--blue);color:#fff}
+.ph{background:var(--amber-soft);color:#8A5B00;border-radius:4px;padding:0 4px;font-weight:600}
+@media (prefers-color-scheme: dark){.ph{color:var(--amber)}}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.links a{font-size:12px;text-decoration:none;border:1px solid var(--line);padding:2px 8px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+/* detective */
+.clue{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel);transition:all .25s}
+.clue .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.clue .t{font-size:13px;color:var(--muted)}
+.clue.match{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.clue.truth{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+/* forest */
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.legend label{display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 8px;cursor:pointer;background:var(--panel)}
+.legend input{accent-color:var(--blue)}
+.sw{width:10px;height:10px;border-radius:50%}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:10px}
+.tabs button{font:inherit;font-size:14px;background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;cursor:pointer;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+svg text{fill:var(--ink);font-family:inherit}
+#epvChart svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--panel);font-size:12px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .1s;z-index:50;max-width:280px}
+table.t{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t thead th{font-size:12px;color:var(--muted);font-weight:600;border-bottom:1.5px solid var(--blue)}
+table.t tr.flag td{background:var(--amber-soft)}
+table.t tr.grp td{background:var(--soft);font-weight:600}
+select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.formula{font-size:14px;background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px}
+.bars .row{display:grid;grid-template-columns:170px 1fr 64px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.bars .track{height:18px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}
+.bars .fill{height:100%;border-radius:4px;transition:width .35s}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.toggle button{font:inherit;font-size:13px;border:0;background:var(--panel);color:var(--ink);padding:6px 12px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.dept{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.dept div{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;display:flex;justify-content:space-between;gap:8px;transition:all .25s}
+.dept .nc{background:var(--green-soft);border-color:transparent}
+.dept .moved{outline:2px solid var(--amber)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.check input{margin-top:4px;accent-color:var(--green);width:16px;height:16px}
+.check.done span{color:var(--muted);text-decoration:line-through}
+.progress{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0 12px}
+.progress div{height:100%;background:var(--green);transition:width .3s}
+.note{font-size:13px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;padding:30px 0 50px}
+@media print{nav.toc,.toolbar,.copy,.legend{display:none}.card .body{display:block}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Project 9 · Reviewer 1 response</div>
+    <h1>Prostate and colorectal cancer screening among physicians: what the reviewer found, and how each point is answered</h1>
+    <p class="lede">Reviewer 1 judged the manuscript not ready for publication, mainly because the table titled <em>practice</em> held numbers from the <em>knowledge</em> model. Every regression and percentage was rebuilt from the raw data (N = 414). This page walks through each comment, the evidence, the fix and a draft response. All numbers on it are generated by <code>fix_reviewer1_issues.R</code>.</p>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#core">The core error</a>
+  <a href="#comments">Comment tracker</a>
+  <a href="#explorer">Before vs after</a>
+  <a href="#denominator">Percentages</a>
+  <a href="#sparse">Sparse data</a>
+  <a href="#dept">Department coding</a>
+  <a href="#fit">Model fit</a>
+  <a href="#todo">Remaining work</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="core">
+  <h2>The core error in 30 seconds</h2>
+  <p class="sub">The reviewer checked Table 5 against the raw counts in Tables 3 and 4. Click through the clues to see why the "practice" table was really the knowledge model.</p>
+  <div class="panel">
+    <div class="grid3" id="clues"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" id="clueBtn">Show the next clue</button>
+      <span class="note" id="clueText">Variable: family history of cancer, colorectal cancer. Odds ratio for physicians with a family history vs without.</span>
+    </div>
+  </div>
+</section>
+
+<section id="comments">
+  <h2>Comment tracker</h2>
+  <p class="sub">Each card follows the same path: what the reviewer said, what the data showed, what was done, and a draft response for the letter. Text in <span class="ph">amber</span> needs information only the authors hold.</p>
+  <div class="toolbar" role="group" aria-label="Filters">
+    <input type="search" id="q" placeholder="Search comments, e.g. Firth, denominator" aria-label="Search comments">
+    <span class="sep"></span>
+    <span id="statusChips"></span>
+    <span class="sep"></span>
+    <span id="catChips"></span>
+    <span class="count" id="count"></span>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn" id="expandAll">Expand all</button><button class="btn" id="collapseAll">Collapse all</button><button class="btn" id="copyAll" title="Copies every draft response, in order, as one letter">Copy full response letter</button></div>
+  <div id="cards"></div>
+</section>
+
+<section id="explorer">
+  <h2>Before vs after: every odds ratio</h2>
+  <p class="sub">Choose an outcome and the series to compare. Points are odds ratios on a log scale and bars are 95% CIs; hover a point for the exact value. The submitted model had age in four groups, while the revised model uses ≤40 vs &gt;40, so the age rows differ.</p>
+  <div class="panel">
+    <div class="tabs" role="tablist" id="outTabs"></div>
+    <div class="legend" id="seriesToggles"></div>
+    <div id="forest" style="overflow-x:auto"></div>
+    <p class="note" id="forestNote"></p>
+  </div>
+</section>
+
+<section id="denominator">
+  <h2>Tables 3 and 4: which percentage?</h2>
+  <p class="sub">The submitted tables divided by the number of physicians with a good outcome (<b>column %</b>). The reviewer asked for the share of each group with a good outcome (<b>row %</b>, the prevalence). Pick a row to compare the two.</p>
+  <div class="panel">
+    <div class="toolbar">
+      <select id="dOut" aria-label="Outcome"></select>
+      <select id="dVar" aria-label="Variable"></select>
+    </div>
+    <div class="grid2">
+      <div><h3>Submitted: column %</h3><div class="bars" id="barsCol"></div></div>
+      <div><h3>Revised: row % (prevalence)</h3><div class="bars" id="barsRow"></div></div>
+    </div>
+    <div class="formula" id="dFormula"></div>
+  </div>
+</section>
+
+<section id="sparse">
+  <h2>Sparse data: why age had to be grouped</h2>
+  <p class="sub">No physician over 60 had good colorectal practice, so the standard model cannot estimate that odds ratio (it drifts towards 0, which the submitted table printed as 0.00 with no CI). Switch between the submitted and revised age groupings.</p>
+  <div class="panel">
+    <div class="toggle" role="group" aria-label="Age grouping"><button id="age4" aria-pressed="true">Submitted: 4 groups</button><button id="age2" aria-pressed="false">Revised: 2 groups</button></div>
+    <div class="grid2" style="margin-top:14px">
+      <table class="t" id="ageTab"></table>
+      <div id="ageMsg" class="formula" style="margin-top:0"></div>
+    </div>
+  </div>
+</section>
+
+<section id="dept">
+  <h2>A coding bug the reviewer did not see</h2>
+  <p class="sub">The cleaning script listed three non-clinical departments with spellings that do not match the data labels, so those physicians were counted as clinical. Toggle to see who moves.</p>
+  <div class="panel">
+    <div class="toggle" role="group" aria-label="Department coding"><button id="dSub" aria-pressed="true">Submitted coding</button><button id="dCor" aria-pressed="false">Corrected coding</button></div>
+    <p class="note" id="deptSummary" style="margin:10px 0"></p>
+    <div class="dept" id="deptGrid"></div>
+    <div class="formula" id="deptEffect"></div>
+  </div>
+</section>
+
+<section id="fit">
+  <h2>Model adequacy</h2>
+  <p class="sub">Events per parameter (EPV) is the number of physicians in the smaller outcome group divided by the number of estimated coefficients. Below about 10, maximum-likelihood odds ratios become unstable; Firth's penalized regression is used for the practice models.</p>
+  <div class="panel"><div id="epvChart"></div><div style="overflow-x:auto;margin-top:10px"><table class="t" id="fitTab"></table></div></div>
+</section>
+
+<section id="todo">
+  <h2>Remaining work before resubmission</h2>
+  <p class="sub">Prose and author-input items. Ticks are saved in this browser only.</p>
+  <div class="panel">
+    <div class="progress"><div id="prog"></div></div>
+    <div id="todoList"></div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+(function(){
+"use strict";
+if(!DATA){document.body.innerHTML='<p style="padding:40px">This is the template. Run <code>Rscript Review/fix_reviewer1_issues.R</code> from the project folder and open <code>Reviewer1_response_explainer.html</code>.</p>';return;}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const h=(tag,attrs={},html='')=>{const e=document.createElement(tag);for(const k in attrs){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]);}e.innerHTML=html;return e;};
+const fOR=x=>x==null?'—':(x<0.01?'<0.01':x>=100?x.toFixed(0):x.toFixed(2));
+const fP=p=>p==null?'—':(p<0.001?'<0.001':p.toFixed(3));
+const E=(o,t,s)=>DATA.estimates.find(e=>e.outcome===o&&e.term===t&&e.series===s);
+const CI=e=>e?`${fOR(e.or)} (${fOR(e.lo)}–${fOR(e.hi)})`:'—';
+const AOR=(o,t,s='revised')=>{const e=E(o,t,s);return e?`AOR ${CI(e)}, p = ${fP(e.p)}`:'—';};
+const fam=o=>{const f=DATA.family.find(x=>x.outcome===o);return (f.yes_good/f.yes_poor)/(f.no_good/f.no_poor);};
+const EPV=o=>DATA.epv.find(x=>x.outcome===o);
+const OUT={know_prostate:'Prostate knowledge',know_colon:'Colorectal knowledge',prac_prostate:'Prostate practice',prac_colon:'Colorectal practice'};
+const PH=t=>`<span class="ph">[${t}]</span>`;
+const sig=DATA.estimates.filter(e=>e.series==='revised'&&e.p<0.05);
+const termLab=t=>{const r=DATA.terms.find(x=>x.term===t);return r?`${r.variable}: ${r.level} vs ${r.ref}`:t;};
+
+/* ---------- comments ---------- */
+const STATUS={resolved:['Resolved in reanalysis','s-resolved'],partial:['Partly resolved','s-partial'],author:['Needs author input','s-author'],prose:['Prose rewrite pending','s-prose']};
+const fhK=E('know_colon','FamilyYes','submitted'), fhP=E('prac_colon','FamilyYes','submitted');
+const ex=DATA.example, ra=DATA.rel_age;
+const C=[
+ {id:'1',title:'Table 5 is labelled practice but reports knowledge',sub:'Highest priority; blocks everything that cites Table 5',cat:'Statistical',status:'resolved',
+  said:'Table 5 claims to model good screening practice, yet its family-history OR (0.53) matches the knowledge data (crude ≈ 0.52), not the practice data (crude ≈ 0.91). Re-run all four models from source and retitle Table 5.',
+  found:`<ul><li>Re-deriving the four outcomes from the raw <code>.dta</code> reproduces the analysis dataset exactly, so the regression code always used the right outcome.</li><li>The submitted "practice" Table 5 is the <b>knowledge</b> model pasted under the wrong title: colorectal family history ${CI(fhK)} is the knowledge estimate; the practice estimate was ${CI(fhP)}.</li><li>This is the first root cause on the reviewer's list (mislabelling), not a coding error.</li></ul>`,
+  did:'Revised Table 5 now reports both knowledge models and revised Table 6 both practice models, each with unadjusted and adjusted estimates, rebuilt from the raw data in one script.',
+  resp:`We thank the reviewer for identifying this error. Re-running all four models from the raw dataset confirmed that each regression used the correct outcome variable, but the table titled "practice" in the submitted manuscript reproduced the knowledge model. Revised Table 5 now presents the knowledge models and revised Table 6 the practice models. For example, family history is associated with poorer colorectal screening knowledge (${AOR('know_colon','FamilyYes')}) but not with colorectal screening practice (${AOR('prac_colon','FamilyYes')}). Every statement in the Abstract, Results, Discussion, Conclusion and Figure 1 that relied on the mislabelled table has been corrected, and the complete analysis script and output are provided as supplementary material.`,
+  links:[['Table 5','Table 5'],['Table 6','Table 6'],['Explorer','#explorer']]},
+ {id:'2',title:'"Awareness" reported as "knowledge"',sub:'Terminology and construct validity',cat:'Prose',status:'prose',
+  said:'The Abstract links "knowledge" to good prostate practice, but the predictor is a single general screening-awareness item. "OR" is used for adjusted estimates; "attitudes" rests on one item.',
+  found:`The predictor <code>know_ca_scrn</code> is one yes/no item ("do you know about cancer screening?"), not the disease-specific knowledge score. Revised estimate for prostate practice: ${AOR('prac_prostate','know_ca_scrnYes')}.`,
+  did:'Tables now label it "General cancer-screening awareness" and "Perceived usefulness (single item)", and use AOR throughout. The manuscript text still needs the same change.',
+  resp:`We agree. The predictor is a single item on general cancer-screening awareness, not a knowledge score. We have replaced every "knowledge → practice" statement with "general screening awareness → practice", for example: "General cancer-screening awareness was associated with good prostate screening practice (${AOR('prac_prostate','know_ca_scrnYes')})." We now use "AOR" for all adjusted estimates and describe the attitude item as "perceived usefulness of screening (single item)" rather than "positive attitudes".`,
+  links:[['Table 6','Table 6']]},
+ {id:'3',title:'Scoring rules and questionnaire not reported',sub:'Reproducibility; circularity risk',cat:'Reporting',status:'partial',
+  said:'Section 2.5 gives no good/poor thresholds; no questionnaire, answer key, validation or reliability data. Awareness appears both inside the knowledge score and as a predictor.',
+  found:`<ul><li>Cut-offs used: prostate knowledge ≥2/4, colorectal knowledge ≥3/6, prostate practice ≥3/6, colorectal practice ≥2/4 (scoring rules in <code>Materials/Colon_Prostate_Scoring_Method.docx</code>).</li><li>Circularity: the knowledge scores use the <i>disease-specific</i> awareness item, while the predictor is the <i>general</i> item. They are different questions and barely correlated (φ = ${DATA.phi.prostate.toFixed(2)} prostate, ${DATA.phi.colorectal.toFixed(2)} colorectal).</li></ul>`,
+  did:'Thresholds and item-level scoring can be stated from the scoring document. The questionnaire, validation panel, pilot and reliability statistics must come from the authors.',
+  resp:`We have expanded Section 2.5 to state each score's items, scoring and cut-off: good prostate knowledge ≥2 of 4 points, good colorectal knowledge ≥3 of 6, good prostate practice ≥3 of 6 and good colorectal practice ≥2 of 4; unanswered interval items scored 0. The full questionnaire, answer key and scoring rules are provided as a supplement. Content validity was assessed by ${PH('number and expertise of experts; method/CVI')}; the instrument was piloted in ${PH('n physicians, excluded/included in final sample')}; internal consistency was ${PH('Cronbach α per scale')}. Regarding circularity: the knowledge scores contain the disease-specific awareness item, whereas the regression predictor is a separate general-awareness item; the two are only weakly correlated (|φ| < 0.1).`,
+  links:[]},
+ {id:'4',title:'Practice score may not reflect guideline-concordant screening',sub:'Especially for PSA, a shared-decision test',cat:'Reporting',status:'author',
+  said:'The practice score measures recommending and counselling, not tests ordered or completed. For prostate cancer, not recommending PSA is not necessarily poor practice. Clarify eligibility, recall window and opportunity to counsel.',
+  found:'The practice items are self-reported advice to family members and patients plus personal screening behaviour, with interval items. There is no recall window or patient-eligibility information in the dataset.',
+  did:'Nothing to change in the numbers. The Methods, Limitations and possibly the title need rewording.',
+  resp:`We agree that the practice score reflects self-reported screening recommendation and counselling rather than tests ordered or completed. We now describe it as such throughout, have adopted the reviewer's suggested title, and discuss in the Limitations that, for prostate cancer, PSA testing is a shared-decision process, so a low score does not necessarily indicate inappropriate care. The questionnaire ${PH('did / did not')} specify asymptomatic, screening-eligible patients, ${PH('age/risk categories')}, and a recall period of ${PH('…')}.`,
+  links:[]},
+ {id:'5',title:'Sampling frame and response rate under-reported',sub:'Participant flow',cat:'Reporting',status:'author',
+  said:'Report eligible, approached, declined and incomplete counts per hospital, a flow diagram and response rates; define "non-clinical"; "Northern Bangladesh" may overstate coverage.',
+  found:`The dataset has no hospital identifier and no recruitment counts. After correcting the department coding, ${DATA.dept.filter(d=>d.corrected==='Non-clinical').reduce((a,b)=>a+b.n,0)} of the physicians with a recorded department are non-clinical (basic-science departments).`,
+  did:'Cannot be answered from the data. The authors must supply recruitment numbers per site.',
+  resp:`We have added a participant-flow diagram and report, for each hospital, the number of eligible physicians, the number approached, refusals and incomplete returns ${PH('counts per site')}. "Non-clinical" refers to physicians in basic-science departments (anatomy, physiology, biochemistry, community medicine, forensic medicine, pharmacology, pathology and microbiology) who are involved in adult patient care through ${PH('…')}. The title now names Rangpur rather than Northern Bangladesh.`,
+  links:[]},
+ {id:'6',title:'Overfitting and sparse-data bias in the practice models',sub:'EPV, separation, multicollinearity, site adjustment',cat:'Statistical',status:'partial',
+  said:'About 6 (prostate) and 8 (colorectal) events per parameter; age >60 had zero good colorectal practice (AOR 0.00, no CI). Collapse sparse categories, use Firth, report unadjusted and adjusted estimates, check multicollinearity, adjust for hospital.',
+  found:`<ul><li>Submitted: 11 parameters; EPV ${(66/11).toFixed(1)} and ${(91/11).toFixed(1)}.</li><li>Age and years since graduation overlap almost completely (see the sparse-data section).</li><li>No hospital variable exists in the dataset.</li></ul>`,
+  did:`<ul><li>Age grouped ≤40 vs &gt;40: 9 parameters, EPV ${EPV('prac_prostate').epv.toFixed(1)} (prostate) and ${EPV('prac_colon').epv.toFixed(1)} (colorectal practice).</li><li>Firth penalized regression for both practice outcomes; ML comparison in Table S2.</li><li>Unadjusted and adjusted estimates side by side; Hosmer–Lemeshow, Nagelkerke R², AUC and VIF in Table S1 (largest VIF ${Math.max(...DATA.diagnostics.map(d=>+d.vif)).toFixed(2)}).</li><li>Complete-case sensitivity analysis (n = ${DATA.n_cc}) in Table S3.</li><li>Not done: hospital adjustment (no variable), bootstrap and calibration plots (optional).</li></ul>`,
+  resp:`We thank the reviewer. The covariate set was specified a priori (no p-value-based selection), and the Methods now say so. To address sparse data we (i) grouped age as ≤40 vs >40 years, which removes the non-estimable >60 category and the overlap with years since graduation, reducing each model to 9 parameters; (ii) fitted the practice models with Firth's penalized-likelihood logistic regression (events per parameter ${EPV('prac_prostate').epv.toFixed(1)} and ${EPV('prac_colon').epv.toFixed(1)}), reporting maximum-likelihood estimates as a sensitivity analysis; and (iii) report unadjusted and adjusted odds ratios side by side. Multicollinearity is acceptable (largest VIF ${Math.max(...DATA.diagnostics.map(d=>+d.vif)).toFixed(2)}), and model fit is reported for every model (Table S1). ${PH('Hospital-site identifier: supply, or state as a limitation')}. "Determinants" has been replaced by "factors associated with" throughout.`,
+  links:[['Table 6','Table 6'],['Table S1','Table S1'],['Table S2','Table S2'],['Sparse data','#sparse']]},
+ {id:'7',title:'CI excludes 1 but p > 0.05',sub:'Internal inconsistency',cat:'Statistical',status:'resolved',
+  said:`Colorectal perceived usefulness: AOR 2.72, 95% CI 1.01–9.49, yet p > 0.05. Footnotes say OR while headers say AOR.`,
+  found:`The submitted tables printed profile-likelihood CIs next to Wald p-values, which can disagree near the boundary. Submitted: ${CI(E('prac_colon','att_ca_scrnYes','submitted'))}, Wald p = ${fP(E('prac_colon','att_ca_scrnYes','submitted').p)}.`,
+  did:`All CIs and p-values now come from the same likelihood (profile CI with likelihood-ratio p), so no CI/p disagreement remains. Revised: ${AOR('prac_colon','att_ca_scrnYes')}.`,
+  resp:`We thank the reviewer. The discrepancy arose because the confidence intervals were profile-likelihood intervals while the p-values were Wald tests. All estimates have been regenerated in a single pass, and the confidence intervals and p-values now come from the same (penalized) likelihood, so they always agree. The revised estimate for perceived usefulness and colorectal practice is ${AOR('prac_colon','att_ca_scrnYes')}. "AOR" is used consistently in headers, footnotes and text, and wide intervals are now described as imprecise.`,
+  links:[['Table 6','Table 6']]},
+ {id:'8',title:'Tables 3 and 4 use the wrong denominator',sub:'Column vs row percentages',cat:'Statistical',status:'resolved',
+  said:'Percentages are shares of the good-outcome column, not prevalence within each group (e.g. 39 physicians ≤40 shown as 59.0%; true prevalence 39/268 ≈ 14.6%). Recompute as row %, state the denominator, add CIs.',
+  found:`Confirmed: ${ex.submitted.toFixed(1)}% was a column percentage. Prevalence is ${ex.n}/${ex.N} = ${ex.row.toFixed(1)}%.`,
+  did:'Tables 3 and 4 now show n/N and the row percentage with its Wilson 95% CI, with the denominator stated in the footnote, plus a note that prostate and colorectal scales are not directly comparable.',
+  resp:`We thank the reviewer. Tables 3 and 4 previously showed column percentages. They now show, for each category, the number of physicians with a good outcome over the number in that category, with the prevalence and its 95% confidence interval; the denominator is stated in each table footnote. For example, ${ex.n} of ${ex.N} physicians aged ≤40 years (${ex.row.toFixed(1)}%) had good prostate screening practice. Because the prostate and colorectal scores use different items and thresholds, we have removed statements comparing their levels.`,
+  links:[['Table 3','Table 3'],['Table 4','Table 4'],['Try it','#denominator']]},
+ {id:'9',title:'Numerical and terminology inconsistencies',sub:'54.7% vs 51.5%; term consistency; family history definition',cat:'Prose',status:'partial',
+  said:'Results say 54.7% of affected relatives were diagnosed at 45–55, Table 1 implies 35/68 = 51.5%. Standardise terminology. The family-history variable is ambiguous.',
+  found:`54.7% is not a typo: it is ${ra.n4555}/${ra.n_nonmiss}, among relatives whose age at diagnosis was recorded (${68-ra.n_nonmiss} missing). The family-history item does not record relationship or cancer site.`,
+  did:'Keep 54.7% but state the denominator. The terminology pass and the family-history clarification belong to the prose rewrite.',
+  resp:`The figure of 54.7% refers to ${ra.n4555} of the ${ra.n_nonmiss} physicians whose relative's age at diagnosis was recorded (${68-ra.n_nonmiss} missing); we now state this denominator in the text and in Table 1. We have standardised terminology ("colorectal cancer", "good practice", "general screening awareness", "years since graduation", "perceived usefulness"). The family-history item asked about ${PH('any cancer in any relative / first-degree relatives')}; it was not disease-specific, so we have removed comparisons with disease-specific family-history literature.`,
+  links:[]},
+ {id:'10',title:'Discussion and Conclusion overstate the findings',sub:'Must be rewritten after reanalysis',cat:'Prose',status:'prose',
+  said:'Unsupported claims (proficiency, confidence, institutional protocols, family history → practice). Limitations need nonresponse, exclusions, site adjustment, coarse specialty, instrument validation, dichotomisation, opportunity, social desirability and more.',
+  found:`Revised associations with p &lt; 0.05:<ul>${sig.map(e=>`<li>${OUT[e.outcome]}: ${termLab(e.term)}, ${CI(e)}</li>`).join('')}</ul>Family history is not associated with either practice outcome.`,
+  did:'Numbers are final; the Discussion, Limitations and Conclusion must be rewritten against them. A revised conclusion is drafted below.',
+  resp:`We have rewritten the Discussion and Conclusion to match the corrected analysis, removed claims about confidence, institutional protocols and referral patterns (none were measured), and expanded the Limitations as suggested. The revised Conclusion reads: "Among physicians at three tertiary hospitals in Rangpur, self-reported screening recommendation and counselling scores were low. General cancer-screening awareness was associated with good prostate screening practice (${AOR('prac_prostate','know_ca_scrnYes')}). Good colorectal screening practice was associated with 6–10 years since graduation (${AOR('prac_colon','dgraduation6-10')}), general screening awareness and working in a clinical department. These exploratory associations should be interpreted cautiously because of measurement limitations, sparse outcome events and the restricted tertiary-hospital sample."`,
+  links:[]},
+ {id:'11',title:'Minor and editorial items',sub:'STROBE, Figure 1, citations, references, ethics, CRediT, data sharing',cat:'Prose',status:'partial',
+  said:'STROBE checklist; Figure 1 caption and omitted age categories; AOR and CIs in the Abstract; citation punctuation; "World Health Organization"; reference style; guideline justification; ethics number; CRediT; data deposition.',
+  found:'Figure 1 plotted the practice models with four age groups and dropped the age rows without explanation.',
+  did:'Figure 1 is regenerated from the Firth models with age ≤40 vs >40, so no category is omitted (Figure1_revised_practice_models.png). The other items are editorial.',
+  resp:`We have completed the STROBE checklist, revised Figure 1 (now based on Table 6, with all reference categories defined and no omitted categories), corrected the citation punctuation and "World Health Organization", reformatted all references in Vancouver style, and justified the use of the 2018 ACS and USPSTF recommendations ${PH('local adaptation')}. The ethics approval number now matches the certificate ${PH('number')}, the CRediT statements are reconciled, and the de-identified dataset, questionnaire, scoring key and analysis script are deposited at ${PH('repository / DOI')}.`,
+  links:[['Figure 1','Figure 1']]},
+ {id:'N1',title:'New finding: department misclassification',sub:'Not raised by the reviewer; changes results',cat:'Statistical',status:'resolved',
+  said:'(Found during the re-derivation.)',
+  found:`The cleaning script spelled three non-clinical departments differently from the data labels ("Biochemistry", "Community medicine", "Forensic medicine"), so those physicians were coded as clinical.`,
+  did:`Reclassified. This alone changes colorectal-practice results: clinical department moves from ${CI(E('prac_colon','deptClinical','old_dept'))} to ${CI(E('prac_colon','deptClinical','revised'))}.`,
+  resp:`On re-deriving all variables from the raw data we found and corrected a coding error: physicians in three basic-science departments had been classified as clinical. The corrected classification is used in all revised tables and is noted in the table footnotes.`,
+  links:[['Department','#dept']]},
+ {id:'N2',title:'New finding: imputation not disclosed',sub:'Years since graduation and department',cat:'Reporting',status:'prose',
+  said:'(Found during the re-derivation.)',
+  found:'Years since graduation (102 missing) and department (108 missing) were imputed with a single chained-equations imputation before any table was made. The manuscript does not say so.',
+  did:`Footnotes now state it, and Table S3 repeats every model in the ${DATA.n_cc} complete cases. Some associations weaken there; the Limitations should say so.`,
+  resp:`We now state in the Methods that missing values for years since graduation (n = 102) and department (n = 108) were imputed by multiple imputation by chained equations, and we report a complete-case sensitivity analysis (n = ${DATA.n_cc}, Supplementary Table S3).`,
+  links:[['Table S3','Table S3']]}
+];
+
+/* ---------- tiles ---------- */
+const tally=k=>C.filter(c=>c.status===k).length;
+const tiles=[['all',C.length,'Comments tracked (11 from the reviewer + 2 new findings)','var(--dark)'],
+  ['resolved',tally('resolved'),'Resolved in the reanalysis','var(--green)'],
+  ['partial',tally('partial'),'Partly resolved','var(--blue)'],
+  ['author',tally('author'),'Need information from the authors','var(--amber)'],
+  ['prose',tally('prose'),'Prose rewrite pending','var(--grey)']];
+tiles.forEach(([k,n,l,c])=>$('#tiles').append(h('button',{class:'tile',onclick:()=>{setStatus(k);location.hash='#comments';}},
+  `<div class="bar" style="background:${c}"></div><div class="n">${n}</div><div class="l">${l}</div>`)));
+
+/* ---------- comment cards ---------- */
+let fStatus='all',fCat='all';
+const statusChips=$('#statusChips'),catChips=$('#catChips');
+[['all','All']].concat(Object.entries(STATUS).map(([k,v])=>[k,v[0]])).forEach(([k,l])=>statusChips.append(h('button',{class:'chip','data-k':k,'aria-pressed':k==='all',onclick:()=>setStatus(k)},l)),statusChips.append(' '));
+['all','Statistical','Reporting','Prose'].forEach(k=>catChips.append(h('button',{class:'chip','data-k':k,'aria-pressed':k==='all',onclick:()=>{fCat=k;[...catChips.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));render();}},k==='all'?'Any type':k)));
+function setStatus(k){fStatus=k;[...statusChips.querySelectorAll('.chip')].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));render();}
+const strip=s=>s.replace(/<[^>]+>/g,'');
+function render(){
+  const q=$('#q').value.trim().toLowerCase();
+  const list=C.filter(c=>(fStatus==='all'||c.status===fStatus)&&(fCat==='all'||c.cat===fCat)&&
+    (!q||strip([c.title,c.sub,c.said,c.found,c.did,c.resp].join(' ')).toLowerCase().includes(q)));
+  const box=$('#cards');box.innerHTML='';
+  list.forEach(c=>{
+    const [sl,sc]=STATUS[c.status];
+    const card=h('article',{class:'card',id:'c'+c.id});
+    const head=h('button',{class:'head','aria-expanded':'false'},
+      `<span class="sec">${c.id.startsWith('N')?'New':'§'+c.id}</span><span class="ttl">${c.title}<small>${c.cat} · ${c.sub}</small></span><span class="badge ${sc}">${sl}</span><span class="chev"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`);
+    head.addEventListener('click',()=>{const o=card.classList.toggle('open');head.setAttribute('aria-expanded',o);});
+    const links=c.links.length?`<div class="step"><div class="k">See</div><div class="links">${c.links.map(([l,t])=>t.startsWith('#')?`<a href="${t}">${l} →</a>`:`<a title="In Reviewer1_corrected_tables.docx">${l}</a>`).join('')}</div></div>`:'';
+    const body=h('div',{class:'body'},
+      `<div class="step"><div class="k">Reviewer said</div><blockquote>${c.said}</blockquote></div>
+       <div class="step"><div class="k">What the data show</div><div>${c.found}</div></div>
+       <div class="step"><div class="k">What was done</div><div>${c.did}</div></div>
+       <div class="step"><div class="k">Draft response</div><div class="resp"><button class="btn copy">Copy</button><div class="rt">${c.resp}</div></div></div>${links}`);
+    body.querySelector('.copy').addEventListener('click',ev=>{const t=body.querySelector('.rt').innerText;navigator.clipboard.writeText(t).then(()=>{ev.target.textContent='Copied';setTimeout(()=>ev.target.textContent='Copy',1200);});});
+    card.append(head,body);box.append(card);
+  });
+  $('#count').textContent=`${list.length} of ${C.length} shown`;
+}
+$('#q').addEventListener('input',render);
+$('#copyAll').onclick=ev=>{const div=document.createElement('div');
+  const txt=['Response to Reviewer 1','',...C.map(c=>{div.innerHTML=c.resp;return `${c.id.startsWith('N')?'Additional correction':'Comment §'+c.id} (${strip(c.title)})\n${div.innerText}\n`;})].join('\n');
+  navigator.clipboard.writeText(txt).then(()=>{ev.target.textContent='Copied';setTimeout(()=>ev.target.textContent='Copy full response letter',1400);});};
+$('#expandAll').onclick=()=>document.querySelectorAll('.card').forEach(c=>{c.classList.add('open');c.querySelector('.head').setAttribute('aria-expanded','true');});
+$('#collapseAll').onclick=()=>document.querySelectorAll('.card').forEach(c=>{c.classList.remove('open');c.querySelector('.head').setAttribute('aria-expanded','false');});
+render();
+
+/* ---------- core error clues ---------- */
+const clues=[
+ {v:fam('know_colon'),t:'Crude OR from the knowledge counts (Table 3)',cls:'match'},
+ {v:fam('prac_colon'),t:'Crude OR from the practice counts (Table 4)',cls:'truth'},
+ {v:fhK.or,t:'Submitted Table 5, titled "practice"',cls:'match'}];
+let shown=0;
+function drawClues(){
+  $('#clues').innerHTML='';
+  clues.forEach((c,i)=>$('#clues').append(h('div',{class:'clue'+(i<shown&&shown===3?' '+c.cls:'')},
+    `<div class="t">Clue ${i+1}</div><div class="v">${i<shown?c.v.toFixed(2):'?'}</div><div class="t">${c.t}</div>`)));
+  const msgs=['Variable: family history of cancer, colorectal cancer. Odds ratio for physicians with a family history vs without.',
+    'Physicians with a family history were less likely to have good colorectal knowledge.',
+    'For practice, family history makes little difference.',
+    `The "practice" table matches the knowledge data (amber), not the practice data (green). It was the knowledge model under the wrong title. The true adjusted practice estimate is ${CI(fhP)}.`];
+  $('#clueText').innerHTML=msgs[shown];
+  $('#clueBtn').textContent=shown<3?'Show the next clue':'Start again';
+}
+$('#clueBtn').onclick=()=>{shown=shown<3?shown+1:0;drawClues();};
+drawClues();
+
+/* ---------- forest explorer ---------- */
+const SERIES=[
+ ['submitted','Submitted (as printed)','#7A818C',true,'hollow'],
+ ['crude','Revised, unadjusted','#56B4E9',false,'dot'],
+ ['revised','Revised, adjusted','#0072B2',true,'dot'],
+ ['revised_ml','Revised, ML without Firth','#E69F00',false,'diamond'],
+ ['complete_case','Complete cases only','#009E73',false,'square'],
+ ['old_dept','Revised, old department coding','#3A3F48',false,'square']];
+const on=Object.fromEntries(SERIES.map(s=>[s[0],s[3]]));
+let curOut='prac_colon';
+Object.entries(OUT).forEach(([k,l])=>$('#outTabs').append(h('button',{role:'tab','aria-selected':k===curOut,'data-k':k,onclick:()=>{curOut=k;[...$('#outTabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));drawForest();}},l)));
+SERIES.forEach(([k,l,c])=>{const lab=h('label',{},`<input type="checkbox" ${on[k]?'checked':''}><span class="sw" style="background:${c}"></span>${l}`);
+  lab.querySelector('input').addEventListener('change',e=>{on[k]=e.target.checked;drawForest();});$('#seriesToggles').append(lab);});
+const tip=$('#tip');
+function drawForest(){
+  const rows=[...DATA.terms].sort((a,b)=>a.order-b.order);
+  const act=SERIES.filter(s=>on[s[0]]);
+  const W=Math.max(720,$('#forest').clientWidth||720),L=300,R=30,rowH=Math.max(30,act.length*9+14),T=28,H=T+rows.length*rowH+46;
+  const xmin=0.1,xmax=30,lx=v=>L+(Math.log(Math.min(Math.max(v,xmin),xmax))-Math.log(xmin))/(Math.log(xmax)-Math.log(xmin))*(W-L-R);
+  let s=`<svg width="${W}" height="${H}" role="img" aria-label="Forest plot of odds ratios for ${OUT[curOut]}">`;
+  [0.1,0.2,0.5,1,2,5,10,20].forEach(v=>{s+=`<line x1="${lx(v)}" x2="${lx(v)}" y1="${T-6}" y2="${H-40}" stroke="${v===1?'#7A818C':'var(--line)'}" ${v===1?'stroke-dasharray="4 3"':''}/><text x="${lx(v)}" y="${H-24}" font-size="11" text-anchor="middle">${v}</text>`;});
+  s+=`<text x="${L}" y="14" font-size="11" fill="var(--muted)">← lower odds of a good outcome</text><text x="${W-R}" y="14" font-size="11" text-anchor="end">higher odds →</text>`;
+  rows.forEach((r,i)=>{
+    const y0=T+i*rowH;
+    if(i%2===0)s+=`<rect x="0" y="${y0}" width="${W}" height="${rowH}" fill="var(--soft)" opacity=".55"/>`;
+    s+=`<text x="10" y="${y0+rowH/2+4}" font-size="12.5">${r.variable==='Age (years)'?'Age':r.variable}: <tspan font-weight="600">${r.level}</tspan> <tspan fill="var(--muted)" font-size="11">vs ${r.ref}</tspan></text>`;
+    act.forEach(([k,l,c,_,shape],j)=>{
+      const e=E(curOut,r.term,k);const y=y0+8+j*((rowH-16)/Math.max(1,act.length-1||1))+(act.length===1?(rowH-16)/2:0);
+      if(!e) return;
+      if(e.or==null){s+=`<text x="${lx(0.1)+4}" y="${y+4}" font-size="11" fill="${c}">${l}: not estimable (separation: 0 of 7 aged >60 had good practice)</text>`;return;}
+      const lo=e.lo??xmin,hi=e.hi??xmax,cx=lx(e.or),sg=e.p<0.05;
+      s+=`<line x1="${lx(lo)}" x2="${lx(hi)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2"/>`;
+      if(e.hi==null||e.hi>xmax)s+=`<path d="M${lx(xmax)} ${y} l-6 -4 v8z" fill="${c}"/>`;
+      const attrs=`data-t="${l}|${termLab(r.term)}|${CI(e)}|${fP(e.p)}" class="pt"`;
+      const fill=shape==='hollow'?'var(--panel)':c, sw=sg?2.6:1.6;
+      if(shape==='square')s+=`<rect ${attrs} x="${cx-5}" y="${y-5}" width="10" height="10" fill="${fill}" stroke="${c}" stroke-width="${sw}"/>`;
+      else if(shape==='diamond')s+=`<path ${attrs} d="M${cx} ${y-6} l6 6 l-6 6 l-6 -6z" fill="${fill}" stroke="${c}" stroke-width="${sw}"/>`;
+      else s+=`<circle ${attrs} cx="${cx}" cy="${y}" r="${sg?6:5}" fill="${fill}" stroke="${sg?'var(--ink)':c}" stroke-width="${sw}"/>`;
+    });
+  });
+  s+=`<text x="${(L+W-R)/2}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--muted)">Odds ratio (log scale)</text></svg>`;
+  $('#forest').innerHTML=s;
+  $('#forest').querySelectorAll('.pt').forEach(p=>{
+    p.addEventListener('mousemove',ev=>{const [a,b,c2,d]=p.dataset.t.split('|');tip.innerHTML=`<b>${a}</b><br>${b}<br>OR ${c2}, p = ${d}`;tip.style.left=(ev.clientX+14)+'px';tip.style.top=(ev.clientY+10)+'px';tip.style.opacity=1;});
+    p.addEventListener('mouseleave',()=>tip.style.opacity=0);});
+  const firth=curOut.startsWith('prac');
+  $('#forestNote').innerHTML=`Revised model for ${OUT[curOut].toLowerCase()}: ${firth?'Firth penalized':'maximum-likelihood'} logistic regression, events per parameter ${EPV(curOut).epv.toFixed(1)}. Points with a dark outline have p &lt; 0.05. Bars running off the right edge extend beyond 30.`;
+}
+drawForest();window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(drawForest,150);});
+
+/* ---------- denominator demo ---------- */
+const lvl={'<=40':'≤40','41-50':'41–50','51-60':'51–60','60+':'>60','6-10':'6–10'};
+const outOpts=[['Table 3','Prostate','Prostate knowledge (Table 3)'],['Table 3','Colorectal','Colorectal knowledge (Table 3)'],['Table 4','Prostate','Prostate practice (Table 4)'],['Table 4','Colorectal','Colorectal practice (Table 4)']];
+outOpts.forEach(([t,c,l],i)=>$('#dOut').append(h('option',{value:i},l)));$('#dOut').value=2;
+[...new Set(DATA.pct.map(p=>p.variable))].forEach(v=>$('#dVar').append(h('option',{value:v},v)));
+function drawDen(){
+  const [t,c]=outOpts[$('#dOut').value],v=$('#dVar').value;
+  const rows=DATA.pct.filter(p=>p.table===t&&p.cancer===c&&p.variable===v);
+  const bar=(lab,val,txt,col)=>`<div class="row"><span>${lab}</span><div class="track"><div class="fill" style="width:${val}%;background:${col}"></div></div><span class="num">${txt}</span></div>`;
+  $('#barsCol').innerHTML=rows.map(r=>bar(lvl[r.level]||r.level,r.submitted_column_pct,r.submitted_column_pct.toFixed(1)+'%','#7A818C')).join('');
+  $('#barsRow').innerHTML=rows.map(r=>bar(lvl[r.level]||r.level,r.revised_row_pct,r.revised_row_pct.toFixed(1)+'%','#0072B2')).join('');
+  const r=rows[0],tot=DATA.pct.filter(p=>p.table===t&&p.cancer===c&&p.variable===v).reduce((a,b)=>a+b.revised_n_good,0);
+  $('#dFormula').innerHTML=`Take <b>${lvl[r.level]||r.level}</b>: the submitted table divided ${r.submitted_n_good} by all ${tot} physicians with a good outcome → <b>${r.submitted_column_pct.toFixed(1)}%</b> (column bars add up to 100%). The revised table divides ${r.revised_n_good} by the ${r.revised_N_in_category} physicians in that group → <b>${r.revised_row_pct.toFixed(1)}%</b> (95% CI ${r.row_pct_95ci.replace('-','–')}), which answers "how common is a good outcome in this group?".${rows.some(x=>x.n_changed)?' <br><span class="note">Department counts also change because of the coding fix.</span>':''}`;
+}
+$('#dOut').onchange=drawDen;$('#dVar').onchange=drawDen;drawDen();
+
+/* ---------- sparse data ---------- */
+const AS=DATA.age_sep;
+function drawAge(four){
+  $('#age4').setAttribute('aria-pressed',four);$('#age2').setAttribute('aria-pressed',!four);
+  let rows=AS.map(r=>({l:lvl[r.age4]||r.age4,g:r.Good,p:r.Poor}));
+  if(!four){const a=rows[0],b=rows.slice(1).reduce((s,r)=>({g:s.g+r.g,p:s.p+r.p}),{g:0,p:0});rows=[{l:'≤40',g:a.g,p:a.p},{l:'>40',g:b.g,p:b.p}];}
+  $('#ageTab').innerHTML=`<thead><tr><th>Age</th><th>Good practice</th><th>Poor practice</th><th>% good</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.g===0?'flag':''}"><td>${r.l}</td><td>${r.g}</td><td>${r.p}</td><td>${(100*r.g/(r.g+r.p)).toFixed(1)}%</td></tr>`).join('')}</tbody>`;
+  const sub=E('prac_colon','age60+','submitted'),rev=E('prac_colon','age2>40','revised');
+  $('#ageMsg').innerHTML=four?`<b>Colorectal practice, >60 vs ≤40.</b> With zero physicians in the good-practice cell the likelihood keeps increasing as the odds ratio heads to 0, so maximum likelihood never converges (separation). The submitted table printed <b>0.00 with no CI</b> (p = ${fP(sub.p)}, a meaningless Wald test).`:`<b>Colorectal practice, >40 vs ≤40.</b> With the older groups merged every cell has events, and Firth's penalty keeps estimates finite in any case: ${AOR('prac_colon','age2>40')}. Grouping also removes the overlap with years since graduation (almost everyone 6–10 years after graduation is ≤40).`;
+}
+$('#age4').onclick=()=>drawAge(true);$('#age2').onclick=()=>drawAge(false);drawAge(true);
+
+/* ---------- department ---------- */
+function drawDept(corr){
+  $('#dSub').setAttribute('aria-pressed',!corr);$('#dCor').setAttribute('aria-pressed',corr);
+  const g=$('#deptGrid');g.innerHTML='';
+  [...DATA.dept].sort((a,b)=>(a.corrected>b.corrected?-1:1)||b.n-a.n).forEach(d=>{
+    const cls=(corr?d.corrected:d.submitted)==='Non-clinical'?'nc':'';const moved=d.submitted!==d.corrected;
+    g.append(h('div',{class:cls+(moved?' moved':'')},`<span>${d.dept}${moved?' ✱':''}</span><span class="num">${d.n}</span>`));});
+  const nc=DATA.dept.filter(d=>(corr?d.corrected:d.submitted)==='Non-clinical').reduce((a,b)=>a+b.n,0);
+  const mv=DATA.dept.filter(d=>d.submitted!==d.corrected);
+  $('#deptSummary').innerHTML=`Green = non-clinical. <b>${nc}</b> non-clinical physicians among those with a recorded department under the ${corr?'corrected':'submitted'} coding. ✱ = misspelled in the cleaning script (${mv.map(d=>`${d.dept} ${d.n}`).join(', ')}).`;
+  const terms=[['deptClinical','Clinical department'],['know_ca_scrnYes','General screening awareness'],['dgraduation>10','>10 years since graduation']];
+  $('#deptEffect').innerHTML=`<b>Effect on colorectal practice (same revised model, only the coding differs):</b><table class="t" style="margin-top:6px"><thead><tr><th>Term</th><th>Submitted coding</th><th>Corrected coding</th></tr></thead><tbody>${terms.map(([t,l])=>{const a=E('prac_colon',t,'old_dept'),b=E('prac_colon',t,'revised');const fl=(a.p<0.05)!==(b.p<0.05);return `<tr class="${fl?'flag':''}"><td>${l}</td><td>${CI(a)}, p = ${fP(a.p)}</td><td>${CI(b)}, p = ${fP(b.p)}</td></tr>`;}).join('')}</tbody></table><span class="note">Amber rows cross p = 0.05 because of the coding fix alone.</span>`;
+}
+$('#dSub').onclick=()=>drawDept(false);$('#dCor').onclick=()=>drawDept(true);drawDept(false);
+
+/* ---------- model fit ---------- */
+(function(){
+  const W=720,L=170,R=90,bh=26,H=4*bh*1.5+40;const mx=22,x=v=>L+v/mx*(W-L-R);
+  let s=`<svg width="${W}" height="${H}" style="max-width:100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Events per parameter by model">`;
+  s+=`<line x1="${x(10)}" x2="${x(10)}" y1="4" y2="${H-24}" stroke="#E69F00" stroke-width="2" stroke-dasharray="5 3"/><text x="${x(10)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#A86F00">EPV 10</text>`;
+  DATA.outcomes.forEach((o,i)=>{const e=EPV(o.outcome),y=10+i*bh*1.5;const sub=e.events/11;
+    s+=`<text x="${L-8}" y="${y+bh/2+4}" font-size="12" text-anchor="end">${OUT[o.outcome]}</text>`;
+    s+=`<rect x="${L}" y="${y}" width="${x(sub)-L}" height="${bh/2-1}" fill="#7A818C" rx="2"/><text x="${x(sub)+4}" y="${y+bh/2-4}" font-size="10">${sub.toFixed(1)} submitted</text>`;
+    s+=`<rect x="${L}" y="${y+bh/2+1}" width="${x(e.epv)-L}" height="${bh/2-1}" fill="#0072B2" rx="2"/><text x="${x(e.epv)+4}" y="${y+bh-1}" font-size="10">${e.epv.toFixed(1)} revised</text>`;});
+  s+='</svg>';
+  $('#epvChart').innerHTML=s;
+  $('#fitTab').innerHTML=`<thead><tr><th>Outcome</th><th>Estimator</th><th>Events</th><th>EPV</th><th>Hosmer–Lemeshow χ² (df), p</th><th>Nagelkerke R²</th><th>AUC (95% CI)</th><th>Max VIF</th></tr></thead><tbody>${DATA.diagnostics.map(d=>`<tr><td>${d.outcome}</td><td>${d.estimator}</td><td>${d.events}</td><td>${d.epv}</td><td>${d.hl}</td><td>${d.r2}</td><td>${d.auc}</td><td>${d.vif}</td></tr>`).join('')}</tbody>`;
+})();
+
+/* ---------- to-do ---------- */
+const TODO=[
+ ['Get the prostate/colorectal manuscript file from the client (only the breast/cervical manuscript is in the repository)','author'],
+ ['Replace Tables 3–6 and Figure 1; add Tables S1–S3 as supplementary material','prose'],
+ ['Re-attribute every Table 5 statement (Abstract, Results, Discussion, Conclusion, Figure 1)','prose'],
+ ['Terminology pass: awareness / knowledge / practice / colorectal / AOR / perceived usefulness','prose'],
+ ['Methods 2.5: scores, cut-offs, a priori covariates, age grouping, Firth, profile CI + LR p, imputation, VIF, model fit','prose'],
+ ['Supply questionnaire, answer key, validation panel, pilot and reliability statistics','author'],
+ ['Supply recruitment counts per hospital, response rate and a participant-flow diagram','author'],
+ ['Supply a hospital-site identifier, or state the lack of site adjustment as a limitation','author'],
+ ['State n = 64 for the 54.7% figure; define the family-history item','prose'],
+ ['Rewrite the Discussion, Limitations and Conclusion against the revised estimates','prose'],
+ ['Remove claims comparing prostate and colorectal score levels','prose'],
+ ['STROBE checklist, citation fixes, WHO spelling, Vancouver references, ethics number, CRediT, data deposition','prose'],
+ ['Tell the client about the department coding fix and its effect on colorectal practice','author']];
+const KEY='p9-r1-todo';let st=JSON.parse(localStorage.getItem(KEY)||'{}');
+function drawTodo(){
+  $('#todoList').innerHTML='';
+  TODO.forEach(([t,k],i)=>{const row=h('label',{class:'check'+(st[i]?' done':'')},`<input type="checkbox" ${st[i]?'checked':''}><span>${t} <span class="badge ${STATUS[k][1]}" style="margin-left:6px">${k==='author'?'Authors':'Prose'}</span></span>`);
+    row.querySelector('input').addEventListener('change',e=>{st[i]=e.target.checked;localStorage.setItem(KEY,JSON.stringify(st));drawTodo();});$('#todoList').append(row);});
+  const d=TODO.filter((_,i)=>st[i]).length;$('#prog').style.width=(100*d/TODO.length)+'%';
+}
+drawTodo();
+
+/* ---------- nav highlight + footer ---------- */
+const links=[...document.querySelectorAll('nav.toc a')];
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));}),{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('main section').forEach(s=>obs.observe(s));
+$('#foot').innerHTML=`Generated ${DATA.generated} by <code>Review/fix_reviewer1_issues.R</code> from <code>Data/Knownledge_data2.dta</code>. Tables referenced on this page are in <code>Review/Reviewer1_corrected_tables.docx</code>. Okabe-Ito colour-blind-safe palette.`;
+})();
+</script>
+</body>
+</html>
