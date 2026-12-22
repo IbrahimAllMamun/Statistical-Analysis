@@ -22,7 +22,8 @@
 #   Reviewer1_corrected_tables.docx   cover page with the key changes, revised
 #                                     Tables 3-6 and Figure 1, Supplementary
 #                                     S1-S3, and "changes vs submitted"
-#                                     Appendices A-B (wide tables in landscape)
+#                                     Table 1 (revised), Appendices A-C (A: AORs,
+#                                     B: manuscript check, C: percentages)
 #   Reviewer1_response_explainer.html interactive walk-through of every
 #                                     comment, the evidence, the fix and a draft
 #                                     response; built from
@@ -86,8 +87,28 @@
 #      the client supplies one.
 #   7. 54.7% vs 51.5% (R1 §9). The manuscript's 54.7% is 35/64, i.e. among the
 #      64 physicians whose relative's age at diagnosis was recorded (4 of 68
-#      missing). The reviewer divided by 68. This needs a stated denominator,
-#      not a different number.
+#      missing). The submitted Table 1 is what is wrong: it prints 14 relatives
+#      aged <45, but the data have 10, so the 4 missing ages were counted as
+#      <45 (which made the 45-55 row 35/68 = 51.5%). The text stays; Table 1
+#      is rebuilt (revised Table 1) with a "not recorded" row.
+#
+# CHECK AGAINST THE SUBMITTED MANUSCRIPT (Review/Submitted_Manuscript.pdf, the
+# copy Reviewer 1 read; Section 5b)
+#   - All 44 printed estimates in Tables 5-6 (AOR, CI, p) and all 152 counts in
+#     Tables 3-4 are reproduced, so the "submitted" column of every comparison
+#     here is what the reviewer saw.
+#   - Problems in that copy that the reviewer did not raise, each listed in
+#     Appendix B of the docx and on the explainer page: Table 1 relative's age
+#     (item 7) and imputed values printed as observed; colorectal knowledge
+#     described as 5 items (it has 6); "practice excludes personal behaviour"
+#     although the prostate practice score contains "do DRE or PSA"; cut-offs,
+#     selection threshold and alpha blank in the PDF; SPSS named, R used;
+#     bivariable p-values from Yates-corrected chi-square, and 8 of them
+#     (awareness, usefulness) not reproducible at all; ethics number "Rpme"
+#     vs "Rpmc" on the certificate, and a one-year approval from 24/09/2024
+#     against data collected to December 2025.
+#   - New outputs because of it: revised Table 1, bivariable p-values (Pearson
+#     or Fisher, as the Methods state) in revised Tables 3-4, Appendix B.
 #
 # NOT DONE HERE (listed in notes.md): bootstrap stability, calibration plots,
 # continuous-score sensitivity models, hospital adjustment (no variable), finer
@@ -356,6 +377,152 @@ logmsg(sprintf("  Reviewer's hand check: crude OR family history, colorectal kno
 
 
 # -----------------------------------------------------------------------------
+# 5b. Check against the manuscript the reviewer actually read
+#     Review/Submitted_Manuscript.pdf (Health Science Reports, initial
+#     submission). The printed values below are typed from that PDF; everything
+#     they are compared with is computed. Tolerances allow for the printed
+#     rounding only (2 decimals; 3 significant figures above 10; p >= 0.1 to
+#     one decimal, as gtsummary prints them).
+# -----------------------------------------------------------------------------
+logmsg("\n# 5b. Check against the submitted manuscript (Review/Submitted_Manuscript.pdf)")
+ms_terms <- c("age41-50", "age51-60", "age60+", "SexFemale", "FamilyYes", "dgraduation6-10",
+              "dgraduation>10", "dx_self_cancerYes", "know_ca_scrnYes", "att_ca_scrnYes", "deptClinical")
+# Printed Tables 5 (knowledge model, titled "practice") and 6 (practice model):
+# AOR, lower, upper, p, in the order of ms_terms.
+ms_printed <- list(
+  know_prostate = list(c(1.42,1.13,1.57,0.79,0.60,1.41,1.17,1.34,1.02,1.96,1.29),
+                       c(0.79,0.50,0.30,0.51,0.34,0.83,0.67,0.62,0.57,0.99,0.74),
+                       c(2.56,2.59,11.80,1.22,1.03,2.42,2.04,3.05,1.79,3.92,2.24),
+                       c("0.200","0.800","0.600","0.300","0.061","0.200","0.600","0.500",">0.900","0.055","0.400")),
+  know_colon    = list(c(0.82,0.79,0.49,0.78,0.53,0.93,0.86,0.80,1.43,1.91,1.39),
+                       c(0.46,0.34,0.07,0.50,0.29,0.55,0.50,0.36,0.82,0.94,0.80),
+                       c(1.45,1.78,2.54,1.19,0.92,1.58,1.49,1.72,2.55,4.10,2.46),
+                       c("0.500","0.600","0.400","0.300","0.027","0.800","0.600","0.600","0.200","0.083","0.200")),
+  prac_prostate = list(c(1.31,1.50,1.12,1.15,0.57,1.99,1.55,2.28,4.87,1.40,1.40),
+                       c(0.58,0.49,0.05,0.64,0.23,0.94,0.70,0.92,1.69,0.51,0.66),
+                       c(2.94,4.26,8.97,2.06,1.25,4.34,3.50,5.32,20.70,4.96,3.29),
+                       c("0.500","0.500",">0.900","0.600","0.200","0.076","0.300","0.063","0.010","0.500","0.400")),
+  prac_colon    = list(c(1.28,1.32,0.00,1.47,0.84,3.72,2.15,1.67,2.02,2.72,1.64),
+                       c(0.61,0.47,NA,0.88,0.41,1.89,1.03,0.70,0.96,1.01,0.81),
+                       c(2.66,3.49,NA,2.45,1.64,7.65,4.63,3.80,4.66,9.49,3.58),
+                       c("0.500","0.600",">0.900","0.140","0.600","<0.001","0.044","0.200","0.078","0.072","0.200")))
+num_ok <- function(printed, x) ifelse(is.na(printed), is.na(x) | !is.finite(x) | x > 1000 | x < 0.001,
+                                      abs(printed - x) <= ifelse(printed >= 10, 0.05, 0.005) + 1e-9)
+p_ok <- function(printed, p) {
+  v <- suppressWarnings(as.numeric(printed))
+  ifelse(printed == "<0.001", p < 0.001, ifelse(printed == ">0.900", p > 0.9,
+         abs(v - p) <= ifelse(v >= 0.1, 0.05, 0.0005) + 1e-9))
+}
+ms_est <- imap_dfr(ms_printed, function(v, o) {
+  fit <- filter(orig_fit, outcome == o)[match(ms_terms, filter(orig_fit, outcome == o)$term), ]
+  tibble(outcome = o, term = ms_terms, or_pr = v[[1]], lo_pr = v[[2]], hi_pr = v[[3]], p_pr = v[[4]],
+         ok = num_ok(v[[1]], fit$or) & (num_ok(v[[2]], fit$lo) | is.na(v[[2]])) &
+              (num_ok(v[[3]], fit$hi) | is.na(v[[3]])) & p_ok(v[[4]], fit$p_wald))
+})
+logmsg(sprintf("  Printed Tables 5-6: %d of %d estimates (AOR, CI and p) reproduced by the submitted specification",
+               sum(ms_est$ok), nrow(ms_est)))
+if (any(!ms_est$ok)) logmsg("  FLAG: not reproduced: ",
+                            paste(ms_est$outcome[!ms_est$ok], ms_est$term[!ms_est$ok], collapse = "; "))
+
+# Printed Tables 3-4: good and poor counts, in the manuscript's row order
+# (age 4 groups; male, female; non-clinical, clinical; family yes, no;
+# previous cancer yes, no; graduation <6, 6-10, >10; awareness yes, no;
+# usefulness yes, no) and the printed bivariable p-values.
+ms_vars <- c("age", "Sex", "dept", "Family", "dx_self_cancer", "dgraduation", "know_ca_scrn", "att_ca_scrn")
+ms_lvls <- list(age = c("<=40", "41-50", "51-60", "60+"), Sex = c("Male", "Female"),
+                dept = c("Non Clinical", "Clinical"), Family = c("Yes", "No"), dx_self_cancer = c("Yes", "No"),
+                dgraduation = c("<6", "6-10", ">10"), know_ca_scrn = c("Yes", "No"), att_ca_scrn = c("Yes", "No"))
+ms_counts <- list(
+  know_prostate = list(good = c(158,70,21,5, 169,85, 36,218, 35,219, 22,232, 69,78,107, 213,41, 235,19),
+                       poor = c(110,34,14,2, 95,65, 30,130, 33,127, 11,149, 53,46,61, 134,26, 139,21),
+                       p = c("0.470","0.170","0.271","0.090","0.640","0.428",">0.900","0.070")),
+  know_colon    = list(good = c(127,44,14,2, 124,63, 25,162, 22,165, 12,175, 59,58,70, 162,25, 175,12),
+                       poor = c(141,60,21,5, 140,87, 41,186, 46,181, 21,206, 63,66,98, 185,42, 199,28),
+                       p = c("0.566","0.382","0.245","0.029","0.380","0.481","0.140","0.090")),
+  prac_prostate = list(good = c(39,19,7,1, 41,25, 9,57, 8,58, 9,57, 14,22,30, 63,3, 62,4),
+                       poor = c(229,85,28,6, 223,125, 57,291, 60,288, 24,324, 108,102,138, 284,64, 312,36),
+                       p = c("0.741","0.870","0.708","0.396","0.108","0.276","0.004","0.450")),
+  prac_colon    = list(good = c(59,24,8,0, 52,39, 11,80, 14,77, 10,81, 15,38,38, 82,9, 87,4),
+                       poor = c(209,80,27,7, 212,111, 55,268, 54,269, 23,300, 107,86,130, 265,58, 287,36),
+                       p = c("0.560","0.172","0.330","0.886","0.325","0.002","0.081","0.060")))
+locked_counts <- function(o, what) unlist(map(ms_vars, function(v) {
+  t <- table(factor(as.character(locked[[v]]), levels = ms_lvls[[v]]), locked[[o]])
+  t[, if (what == "good") "Good" else "Poor"]
+}), use.names = FALSE)
+n_cnt <- 0; n_cnt_ok <- 0
+for (o in names(ms_counts)) for (w in c("good", "poor")) {
+  n_cnt <- n_cnt + length(ms_counts[[o]][[w]])
+  n_cnt_ok <- n_cnt_ok + sum(ms_counts[[o]][[w]] == locked_counts(o, w))
+}
+logmsg(sprintf("  Printed Tables 3-4: %d of %d counts match the locked dataset", n_cnt_ok, n_cnt))
+
+# Which test produced the printed bivariable p-values? R's chisq.test default
+# (Yates continuity correction on 2x2 tables) vs Pearson vs Fisher.
+biv_p <- function(data, o, v, test) {
+  t <- table(data[[v]], data[[o]])
+  switch(test,
+         yates   = suppressWarnings(chisq.test(t)$p.value),
+         pearson = suppressWarnings(chisq.test(t, correct = FALSE)$p.value),
+         fisher  = fisher.test(t)$p.value)
+}
+ms_biv <- imap_dfr(ms_counts, function(v, o) tibble(
+  outcome = o, var = ms_vars, printed = v$p,
+  yates   = map_dbl(ms_vars, ~ biv_p(locked, o, .x, "yates")),
+  pearson = map_dbl(ms_vars, ~ biv_p(locked, o, .x, "pearson")),
+  fisher  = map_dbl(ms_vars, ~ biv_p(locked, o, .x, "fisher"))) %>%
+  mutate(pr = suppressWarnings(as.numeric(printed)),
+         ok_yates = ifelse(printed == ">0.900", yates > 0.9, abs(pr - yates) < 0.0015),
+         ok_any   = ok_yates | ifelse(printed == ">0.900", pearson > 0.9 | fisher > 0.9,
+                                      abs(pr - pearson) < 0.0015 | abs(pr - fisher) < 0.0015)))
+logmsg(sprintf("  Printed bivariable p-values: %d of %d reproduce as chisq.test() with Yates' correction (R's default);",
+               sum(ms_biv$ok_yates), nrow(ms_biv)),
+       " Methods say 'Pearson chi-square or Fisher exact'")
+for (i in which(!ms_biv$ok_any))
+  logmsg(sprintf("    FLAG: %s x %s printed %s; Yates %.3f, Pearson %.3f, Fisher %.3f (no standard test gives the printed value)",
+                 ms_biv$outcome[i], ms_biv$var[i], ms_biv$printed[i], ms_biv$yates[i], ms_biv$pearson[i], ms_biv$fisher[i]))
+
+# Printed Table 1 vs the data. Department and years since graduation are
+# printed without a missing category: they are the imputed values (and the
+# department figure carries the 16 misclassified physicians).
+desig <- as.character(as_factor(raw$post))
+desig3 <- factor(case_when(desig %in% c("Professor", "Associate Professor") ~ "Senior",
+                           desig %in% c("Assistant Professor", "Consulttant", "Consultant") ~ "Mid-level",
+                           !is.na(desig) ~ "Junior"), levels = c("Senior", "Mid-level", "Junior"))
+rel_age3 <- cut(raw$agecancer, c(-Inf, 44.999, 55, Inf), labels = c("<45", "45-55", ">55"))
+t1_check <- tribble(
+  ~row,                                   ~printed,          ~data,
+  "Age <=40/41-50/51-60/>60",             "268/104/35/7",    paste(table(cov_raw$age4), collapse = "/"),
+  "Male/female",                          "264/150",         paste(table(cov_raw$Sex), collapse = "/"),
+  "Family history yes",                   "68",              as.character(sum(cov_raw$Family == "Yes")),
+  "Relative's age <45/45-55/>55",         "14/35/19",        paste(table(rel_age3), collapse = "/"),
+  "Department non-clinical/clinical",     "66/348",          paste(table(locked$dept), collapse = "/"),
+  "Designation senior/mid/junior",        "59/86/269",       paste(table(desig3), collapse = "/"),
+  "Graduation <6/6-10/>10",               "122/124/168",     paste(table(locked$dgraduation), collapse = "/"),
+  "Previous cancer / awareness / useful", "33/347/374",      paste(sum(cov_raw$dx_self_cancer == "Yes"),
+                                                                   sum(cov_raw$know_ca_scrn == "Yes"),
+                                                                   sum(cov_raw$att_ca_scrn == "Yes"), sep = "/")) %>%
+  mutate(match = printed == data)
+logmsg("  Printed Tables 1-2 vs data (department and graduation compared with the imputed, locked values):")
+for (i in seq_len(nrow(t1_check)))
+  logmsg(sprintf("    %-38s printed %-13s data %-13s %s", t1_check$row[i], t1_check$printed[i],
+                 t1_check$data[i], if (t1_check$match[i]) "ok" else "MISMATCH"))
+n_rel_na <- sum(cov_raw$Family == "Yes" & is.na(raw$agecancer))
+logmsg(sprintf("  FLAG: Table 1 prints 14 relatives aged <45; the data have %d, plus %d with no age recorded.",
+               sum(rel_age3 == "<45", na.rm = TRUE), n_rel_na),
+       " The missing ages were counted as <45. The Results' 54.7% (35/64) is the correct figure.")
+logmsg("  FLAG: Methods 2.5 describe colorectal knowledge as 5 items (0-5); the score uses 6 items (0-6),",
+       " including colonoscopy/stool test and its interval.")
+logmsg("  FLAG: Methods 2.5 say practice excludes personal screening behaviour, but the prostate practice score",
+       " includes 'do DRE or PSA as screening test' (scoring document: 'underwent'); ",
+       sum(cov_raw$Sex == "Female" & yn(raw$do_dre_psa) == 1, na.rm = TRUE), " of ",
+       sum(cov_raw$Sex == "Female"), " female physicians answered yes.")
+logmsg("  FLAG: cut-offs (2.5), the selection threshold and alpha (2.8) are blank in the submitted PDF;",
+       " Methods name SPSS 27, but the tables come from R (glm + profile CIs, chisq.test).")
+logmsg("  FLAG: ethics number printed 'ERC-Rpme/2024/2339-C'; certificate reads 'ERC-Rpmc/2024/2339-C'",
+       " (24/09/2024, one year), while data collection ran January-December 2025.")
+
+
+# -----------------------------------------------------------------------------
 # 6. Logistic regression engine: ML or Firth, profile CIs, LR p-values
 #    Penalized log-likelihood l*(b) = l(b) + 0.5 log|X'WX|  (Firth 1993).
 #    Constrained fits (one coefficient held fixed) maximise the same full
@@ -559,16 +726,40 @@ mark_sig <- function(ft, i, j) {
   ft %>% bg(i = i, j = j, bg = fill_sig, part = "body") %>% bold(i = i, j = j, part = "body")
 }
 
+# Bivariable test for each characteristic, as the Methods describe it: Pearson
+# chi-square without continuity correction, or Fisher's exact test when any
+# expected count is below 5. (The submitted tables used R's default Yates
+# correction on 2x2 tables and never Fisher; Section 5b.)
+biv_test <- function(o, v) {
+  t <- table(an[[v]], an[[o]])
+  e <- suppressWarnings(chisq.test(t, correct = FALSE)$expected)
+  if (any(e < 5)) list(p = fisher.test(t)$p.value, test = "Fisher")
+  else list(p = suppressWarnings(chisq.test(t, correct = FALSE)$p.value), test = "Pearson")
+}
+biv <- expand_grid(outcome = outcome_info$outcome, var = desc_vars$var) %>%
+  mutate(res = map2(outcome, var, biv_test), p = map_dbl(res, "p"), test = map_chr(res, "test")) %>%
+  select(-res) %>% left_join(desc_vars, by = "var")
+logmsg("  Bivariable p-values for revised Tables 3-4 (Fisher used for: ",
+       paste(unique(desc_vars$label[desc_vars$var %in% biv$var[biv$test == "Fisher"]]), collapse = ", "), ")")
+for (o in outcome_info$outcome) {
+  b <- filter(biv, outcome == o)
+  logmsg(sprintf("    %-14s %s", o, paste0(b$var, " ", fmt_p(b$p), collapse = "; ")))
+}
+
 make_prev_table <- function(domain_name, foot) {
   outs <- outcome_info %>% filter(domain == domain_name)
-  # Two columns per cancer: n/N and % (95% CI)
+  # Three columns per cancer: n/N, % (95% CI) and the bivariable p-value
   wide <- rp %>% filter(outcome %in% outs$outcome) %>%
     mutate(nN = sprintf("%d/%d", x, N),
            pc = sprintf("%.1f (%.1f\u2013%.1f)", row_pct, ci_lo, ci_hi)) %>%
     select(variable, level, outcome, nN, pc) %>%
     pivot_wider(names_from = outcome, values_from = c(nN, pc))
+  pw <- biv %>% filter(outcome %in% outs$outcome) %>%
+    transmute(label, outcome, p = fmt_p(p)) %>%
+    pivot_wider(names_from = outcome, values_from = p, names_prefix = "p_")
   rows <- map_dfr(desc_vars$label, function(lab) {
-    bind_rows(tibble(variable = lab, level = lab, header = TRUE),
+    bind_rows(tibble(variable = lab, level = lab, header = TRUE) %>%
+                left_join(pw, by = c("variable" = "label")),
               wide %>% filter(variable == lab) %>% mutate(header = FALSE))
   }) %>%
     mutate(Characteristic = ifelse(header, level, recode(level, !!!lvl_label)))
@@ -576,29 +767,84 @@ make_prev_table <- function(domain_name, foot) {
     x <- sum(an[[o]] == "Good"); ci <- 100 * wilson(x, 414)
     c(sprintf("%d/414", x), sprintf("%.1f (%.1f\u2013%.1f)", 100 * x / 414, ci[1], ci[2]))
   })
-  cols <- c(paste0(c("nN_", "pc_"), outs$outcome[1]), paste0(c("nN_", "pc_"), outs$outcome[2]))
+  cols <- c(paste0(c("nN_", "pc_", "p_"), outs$outcome[1]), paste0(c("nN_", "pc_", "p_"), outs$outcome[2]))
   top <- tibble(Characteristic = "All physicians", header = TRUE)
-  top[cols] <- as.list(c(overall[[1]], overall[[2]]))
+  top[cols] <- as.list(c(overall[[1]], "", overall[[2]], ""))
   df <- bind_rows(top, rows %>% select(Characteristic, all_of(cols), header))
   hdr <- which(df$header)
   df <- df %>% select(-header) %>% mutate(across(everything(), ~ replace_na(.x, "")))
   flextable(df) %>%
-    set_header_labels(values = setNames(c("Characteristic", rep(c("n/N", "% good (95% CI)"), 2)),
+    set_header_labels(values = setNames(c("Characteristic", rep(c("n/N", "% good (95% CI)", "p"), 2)),
                                         names(df))) %>%
-    add_header_row(values = c("", paste(outs$cancer, "cancer")), colwidths = c(1, 2, 2)) %>%
-    hline(i = 1, j = 2:5, border = rule_thin, part = "header") %>%
+    add_header_row(values = c("", paste(outs$cancer, "cancer")), colwidths = c(1, 3, 3)) %>%
+    hline(i = 1, j = 2:7, border = rule_thin, part = "header") %>%
     add_footer_lines(foot) %>%
-    style_tab(group_rows = hdr, indent_rows = setdiff(seq_len(nrow(df)), hdr), num_cols = 2:5,
-              widths = c(2.3, 0.85, 1.45, 0.85, 1.45))
+    style_tab(group_rows = hdr, indent_rows = setdiff(seq_len(nrow(df)), hdr), num_cols = 2:7,
+              widths = c(2.05, 0.68, 1.27, 0.48, 0.68, 1.27, 0.48)) %>%
+    { ft <- .; for (j in c(4, 7)) {
+        pv <- df[[j]]; i <- which(pv == "<0.001" | suppressWarnings(as.numeric(pv)) < 0.05)
+        ft <- mark_sig(ft, i, j) }
+      ft }
 }
 foot_prev <- c(
   "Each row gives the prevalence of the good outcome within that group: n with good outcome / N physicians in the category, with the percentage and its Wilson score 95% CI. The submitted table showed column percentages instead (the share of all good-outcome physicians who fell in the category).",
   "Years since graduation (102 missing) and department (108 missing) include imputed values (multiple imputation by chained equations, single completed dataset). Department reclassified: Biochemistry, Community Medicine and Forensic Medicine are non-clinical (16 physicians were coded as clinical in the submitted tables).",
+  "p: Pearson chi-square test without continuity correction, or Fisher's exact test when any expected count was below 5 (age, because only 7 physicians were older than 60), comparing the prevalence across the categories of each characteristic. The submitted p-values came from chi-square tests with Yates' continuity correction, and some could not be reproduced.",
   "Prostate and colorectal scores use different items and cut-offs; prevalences are not directly comparable across the two cancers.")
 tab3 <- make_prev_table("Knowledge", foot_prev)
 tab4 <- make_prev_table("Practice", foot_prev)
 ttl3 <- "Prevalence of good prostate and colorectal cancer screening knowledge by physician characteristics (N = 414)"
 ttl4 <- "Prevalence of good prostate and colorectal cancer screening practice by physician characteristics (N = 414)"
+
+# --- Revised Table 1 (Section 5b found two problems in the submitted one) -----
+# Department and years since graduation are shown as recorded, with a "not
+# recorded" row, instead of the imputed values; department uses the corrected
+# classification; relative's age at diagnosis no longer counts the 4 missing
+# ages as <45. The submitted values are shown alongside for comparison.
+pc1 <- function(n, d) sprintf("%d (%.1f)", n, 100 * n / d)
+t1_rows <- function(label, tab, denom, submitted, missing = NULL) {
+  lv <- recode(names(tab), !!!lvl_label)
+  bind_rows(tibble(Characteristic = label, Revised = "", Submitted = "", header = TRUE),
+            tibble(Characteristic = c(lv, if (!is.null(missing)) "Not recorded"),
+                   Revised = c(pc1(as.vector(tab), denom), if (!is.null(missing)) as.character(missing)),
+                   Submitted = c(submitted, if (!is.null(missing)) "\u2014"), header = FALSE))
+}
+n_dept_rec <- sum(!is.na(cov_raw$dept_obs_correct)); n_grad_rec <- sum(!is.na(cov_raw$dgrad_obs))
+rel_tab <- table(rel_age3[cov_raw$Family == "Yes"])
+t1 <- bind_rows(
+  t1_rows("Age (years)", table(cov_raw$age4), 414, c("268 (64.7)", "104 (25.1)", "35 (8.5)", "7 (1.7)")),
+  t1_rows("Sex", table(cov_raw$Sex), 414, c("264 (63.8)", "150 (36.2)")),
+  t1_rows("Family history of cancer", table(cov_raw$Family)["Yes"], 414, "68 (16.4)"),
+  t1_rows(sprintf("Relative's age at diagnosis, years (%% of the %d with age recorded)", sum(rel_tab)),
+          rel_tab, sum(rel_tab), c("14 (20.6)", "35 (51.5)", "19 (27.9)"), missing = n_rel_na),
+  t1_rows(sprintf("Department, corrected classification (%% of the %d recorded)", n_dept_rec),
+          table(cov_raw$dept_obs_correct), n_dept_rec, c("66 (15.9)", "348 (84.1)"),
+          missing = sum(is.na(cov_raw$dept_obs_correct))),
+  t1_rows("Professional designation", table(desig3), 414, c("59 (14.3)", "86 (20.8)", "269 (65.0)")),
+  t1_rows(sprintf("Years since graduation (%% of the %d recorded)", n_grad_rec),
+          table(cov_raw$dgrad_obs), n_grad_rec, c("122 (29.5)", "124 (30.0)", "168 (40.6)"),
+          missing = sum(is.na(cov_raw$dgrad_obs)))
+) %>% mutate(Characteristic = recode(Characteristic, "Yes" = "Yes", "Senior" = "Senior physicians",
+                                     "Mid-level" = "Mid-level physicians", "Junior" = "Junior physicians"),
+             changed = !header & Revised != Submitted)
+hdr1 <- which(t1$header)
+tab1 <- t1 %>% select(Characteristic, Revised, Submitted) %>%
+  flextable() %>%
+  set_header_labels(Characteristic = "Characteristic", Revised = "n (%)",
+                    Submitted = "Submitted Table 1 (comparison only)") %>%
+  add_footer_lines(c(
+    "Percentages are of all 414 physicians unless the row heading names another denominator.",
+    sprintf("Relative's age at diagnosis: among the %d physicians with a family history of cancer, %d had no age recorded. The submitted table counted those %d as <45 years, which is why it showed 35/68 = 51.5%% for 45\u201355 years while the Results text gave 54.7%% (35/64, the correct figure).",
+            sum(cov_raw$Family == "Yes"), n_rel_na, n_rel_na),
+    sprintf("Department and years since graduation are shown as recorded. The submitted table showed the values after a single imputation (%d and %d missing entries filled in), without saying so; the regression models still use imputed values for those entries (Methods). Department: Biochemistry, Community Medicine and Forensic Medicine are non-clinical; 16 of their physicians were coded as clinical in the submitted analysis.",
+            sum(is.na(cov_raw$dept_obs_correct)), sum(is.na(cov_raw$dgrad_obs))),
+    "Senior: Professor, Associate Professor. Mid-level: Assistant Professor, Consultant. Junior: Registrar, Assistant Registrar, Medical Officer, RP/RS.",
+    "Amber rows differ from the submitted Table 1. Drop the comparison column before publication.")) %>%
+  style_tab(group_rows = hdr1, indent_rows = setdiff(seq_len(nrow(t1)), hdr1), num_cols = 2:3,
+            widths = c(3.5, 1.5, 1.9)) %>%
+  color(j = 3, color = "#6B6B6B", part = "body") %>%
+  bg(i = which(t1$changed), bg = fill_chg, part = "body")
+ttl1 <- "Sociodemographic and professional characteristics of participating physicians (N = 414)"
 
 
 # -----------------------------------------------------------------------------
@@ -929,7 +1175,7 @@ chg_flex <- chg_rows %>% select(Term, Sub, pS, Rev, pR, Change) %>%
   bold(i = which(chg_rows$changed %in% TRUE), j = 6, part = "body")
 ttlA <- "Submitted vs revised adjusted odds ratios, term by term"
 
-# Appendix B: wide, one pair of columns per outcome
+# Appendix C: wide, one pair of columns per outcome
 pb <- pct_changes %>%
   mutate(o = paste(table, cancer),
          Sub = sprintf("%.1f", submitted_column_pct),
@@ -957,6 +1203,120 @@ pct_flex <- pb_rows %>% select(Characteristic, all_of(pcols)) %>%
   style_tab(group_rows = hdrB, indent_rows = setdiff(seq_len(nrow(pb_rows)), hdrB), num_cols = 2:9,
             body_size = 8, widths = c(1.8, rep(c(0.7, 1.2), 4)))
 ttlB <- "Tables 3 and 4: submitted column percentages vs revised row percentages"
+
+# Appendix B: what the check against the submitted manuscript found (Section
+# 5b). The same rows feed the "Submitted manuscript" section of the explainer.
+fo <- function(o, t, d = orig_fit) with(filter(d, outcome == o, term == t), fmt_ci(or, lo, hi))
+fr <- function(o, t) with(filter(rev_main, outcome == o, term == t),
+                          sprintf("%s, p = %s", fmt_ci(aor, alo, ahi), fmt_p(ap)))
+b_kc <- filter(ms_biv, outcome == "know_colon", var == "att_ca_scrn")
+b_rev <- filter(biv, outcome == "know_colon", var == "att_ca_scrn")
+obs_d <- table(cov_raw$dept_obs_correct); obs_g <- table(cov_raw$dgrad_obs)
+n_f_dre <- sum(cov_raw$Sex == "Female" & yn(raw$do_dre_psa) == 1, na.rm = TRUE)
+cramer_v <- function(t) sqrt(suppressWarnings(chisq.test(t, correct = FALSE)$statistic) /
+                              (sum(t) * (min(dim(t)) - 1)))
+ms_issues <- tribble(
+  ~grp, ~id, ~where, ~submitted, ~found, ~action, ~link,
+  "Reproduced", "C1", "Tables 5 and 6",
+    "44 printed estimates (AOR, 95% CI, p)",
+    sprintf("%d of %d reproduced by re-fitting the submitted specification to the locked dataset.", sum(ms_est$ok), nrow(ms_est)),
+    "None: the \u2018submitted\u2019 values in Appendix A and on the explainer are exactly what the reviewer saw.", "1",
+  "Reproduced", "C2", "Tables 1\u20134",
+    "Counts in every cell",
+    sprintf("%d of %d counts in Tables 3\u20134 match; Tables 1\u20132 match except the relative's-age row (C3). Every quotation in Reviewer 1's report matches the submitted copy.", n_cnt_ok, n_cnt),
+    "None.", "",
+  "Not raised by the reviewer", "C3", "Table 1, relative's age at diagnosis",
+    "<45: 14 (20.6); 45\u201355: 35 (51.5); >55: 19 (27.9)",
+    sprintf("The data have %d, %d and %d, with %d not recorded. The missing ages were counted as <45. The Results' 54.7%% (35/64) is right; Table 1 is wrong.",
+            rel_tab[1], rel_tab[2], rel_tab[3], n_rel_na),
+    "Use revised Table 1; keep 54.7% in the text and state n = 64.", "9",
+  "Not raised by the reviewer", "C4", "Table 1, department and years since graduation",
+    "Non-clinical 66 / clinical 348; <6: 122, 6\u201310: 124, >10: 168 (no missing)",
+    sprintf("These are imputed values (%d and %d entries filled in), and the department split also carries the 16 misclassified physicians. As recorded: non-clinical %d, clinical %d, not recorded %d; years since graduation %d / %d / %d, not recorded %d.",
+            sum(is.na(cov_raw$dept_obs_correct)), sum(is.na(cov_raw$dgrad_obs)), obs_d[1], obs_d[2],
+            sum(is.na(cov_raw$dept_obs_correct)), obs_g[1], obs_g[2], obs_g[3], sum(is.na(cov_raw$dgrad_obs))),
+    "Use revised Table 1; disclose the imputation in the Methods.", "N2",
+  "Not raised by the reviewer", "C5", "Methods 2.5, colorectal knowledge",
+    "\u201cfive items \u2026 scores ranging from 0 to 5\u201d",
+    "The score has six items (0\u20136): awareness of screening, starting age \u226545, screening interval, belief in early detection, colonoscopy/stool test as the screening test, and its interval.",
+    "Describe the six items and the cut-off (\u22653 of 6).", "3",
+  "Not raised by the reviewer", "C6", "Methods 2.5 and 2.8; Discussion",
+    "\u201cwhere scores indicated good knowledge\u201d; \u201ca p-value in bivariable analyses\u201d; \u201csignificance set at .\u201d; \u201c(AOR = 1.96, 95% CI: 0.99\u20133.92; )\u201d",
+    "The thresholds are blank in the submitted PDF (probably equation objects lost on conversion). The analysis used \u226550% of the maximum score (\u22652/4, \u22653/6, \u22653/6, \u22652/4) and \u03b1 = 0.05. \u201cModified Bloom's cut-off\u201d usually means 60% or 80%.",
+    "Type the values as plain text; cite a 50% rule or drop the Bloom reference.", "3",
+  "Not raised by the reviewer", "C7", "Methods 2.5, practice",
+    "\u201cProfessional practice \u2026 excluding personal screening behavior\u201d",
+    sprintf("The prostate practice score includes \u201cdo DRE or PSA as screening test\u201d and its interval, which the scoring document calls \u201cunderwent\u201d (personal). %d of %d female physicians answered yes, so respondents read it as performing the test. The colorectal knowledge score likewise contains the colonoscopy/stool-test item.",
+            n_f_dre, sum(cov_raw$Sex == "Female")),
+    "Authors: state what the item asked and whether it is personal or professional.", "4",
+  "Not raised by the reviewer", "C8", "Methods 2.8, software",
+    "\u201cIBM SPSS Statistics version 27.0\u201d",
+    "The submitted tables were produced in R (glm with profile-likelihood CIs; chisq.test). SPSS prints Wald CIs, which would differ.",
+    "Name R and its version; the revision uses Firth penalized logistic regression (logistf-equivalent).", "N4",
+  "Not raised by the reviewer", "C9", "Methods 2.8 vs Tables 3\u20134",
+    "\u201cPearson's chi-square test or Fisher's exact test\u201d",
+    sprintf("%d of %d printed p-values are chi-square with Yates' correction (R's default); Fisher was never used, even for age (expected counts < 5); %d match no standard test. Colorectal knowledge by perceived usefulness: printed %s, data give %s (Pearson), %s (Fisher).",
+            sum(ms_biv$ok_yates), nrow(ms_biv), sum(!ms_biv$ok_any), b_kc$printed, fmt_p(b_kc$pearson), fmt_p(b_kc$fisher)),
+    "Revised Tables 3\u20134 now print p-values from the stated tests; quote those in the Results.", "N3",
+  "Not raised by the reviewer", "C10", "Methods 2.7\u20132.8, covariates",
+    "Selection by clinical relevance or bivariable p; professional designation listed as an independent variable",
+    sprintf("All four models use the same eight covariates whatever their bivariable p, and designation is in none of them. It overlaps strongly with age (Cram\u00e9r's V = %.2f; %d of %d junior physicians are aged \u226440).",
+            cramer_v(table(desig3, cov_raw$age4)), sum(desig3 == "Junior" & cov_raw$age4 == "<=40"), sum(desig3 == "Junior")),
+    "Say the covariates were prespecified; explain why designation is left out.", "6",
+  "Not raised by the reviewer", "C11", "Results and Table titles 5\u20136",
+    "Table 5 \u201csociodemographic and professional factors\u201d (first model); Table 6 \u201cknowledge and perception factors\u201d (second model)",
+    "Both tables hold the same eight covariates. They differ in outcome (knowledge vs practice), not in covariate set.",
+    "Retitle as in revised Tables 5\u20136 and rewrite the two Results paragraphs.", "1",
+  "Not raised by the reviewer", "C12", "Discussion",
+    sprintf("Perceived usefulness and practice: AOR %s and %s; \u201cawareness \u2026 not independently associated with professional screening practice\u201d",
+            fo("know_prostate", "att_ca_scrnYes"), fo("know_colon", "att_ca_scrnYes")),
+    sprintf("Both AORs are from the knowledge models (Table 5). Awareness is associated with prostate practice in the submitted Table 6 (%s) and in the revision (%s).",
+            fo("prac_prostate", "know_ca_scrnYes"), fr("prac_prostate", "know_ca_scrnYes")),
+    "Rewrite against revised Table 6.", "10",
+  "Not raised by the reviewer", "C13", "Abstract vs Discussion",
+    "Good prostate practice 16.0% (Abstract), 15.9% (Discussion); \u201cKnowledge was linked\u201d (Abstract) vs \u201cAwareness\u201d (Conclusion)",
+    sprintf("%d/414 = %.1f%%. The predictor is general screening awareness.", sum(an$prac_prostate == "Good"), 100 * mean(an$prac_prostate == "Good")),
+    "Use 15.9% and \u201cgeneral screening awareness\u201d throughout.", "2",
+  "Not raised by the reviewer", "C14", "Tables 3\u20134, percentages",
+    "\u201c62.0\u201d, \u201c59.0\u201d, \u201c69.0\u201d",
+    "Column percentages were rounded to whole numbers and printed with \u201c.0\u201d (158/254 = 62.2%, 39/66 = 59.1%).",
+    "Revised tables print one decimal of the row percentage.", "8",
+  "Not raised by the reviewer", "C15", "Figure 1",
+    "Axis \u201cOdds ratio\u201d; label \u201cPercieved Usefullness\u201d; no age rows; caption names no table",
+    "It plots the submitted Table 6 (ML) estimates without the age terms.",
+    "Replace with revised Figure 1.", "11",
+  "Not raised by the reviewer", "C16", "Methods 2.9 and ethics certificate",
+    "\u201cERC-Rpme/2024/2339-C\u201d; data collected January\u2013December 2025",
+    "The certificate reads ERC-Rpmc/2024/2339-C, dated 24/09/2024, duration one year, so it would lapse in September 2025.",
+    "Correct the number; confirm an extension covered October\u2013December 2025, or correct the dates.", "11",
+  "Not raised by the reviewer", "C17", "CRediT statements",
+    "Main document and submission system: no Conceptualization for Arnab Saha or Rakibul Islam",
+    "The title page lists Conceptualization for both.",
+    "Authors decide which is right and make all three agree.", "11",
+  "Not raised by the reviewer", "C18", "Tables 1 and 3\u20136, age groups",
+    "\u201c51\u201360\u201d and \u201c\u226560\u201d",
+    "The two labels overlap at 60. In the data the top group is >60.",
+    "Moot after age is grouped \u226440 vs >40; otherwise label it >60.", "11"
+)
+mc_rows <- map_dfr(unique(ms_issues$grp), function(g)
+  bind_rows(tibble(id = if (g == "Reproduced") "Printed numbers reproduced from the data"
+                        else "Problems in the submitted copy that Reviewer 1 did not raise", header = TRUE),
+            filter(ms_issues, grp == g) %>% select(id, where, submitted, found, action) %>%
+              mutate(header = FALSE)))
+hdrC <- which(mc_rows$header)
+mc_flex <- mc_rows %>% select(-header) %>%
+  mutate(across(everything(), ~ replace_na(.x, ""))) %>%
+  flextable() %>%
+  set_header_labels(id = "", where = "Where", submitted = "As submitted",
+                    found = "What the data show", action = "Action") %>%
+  merge_h_range(i = hdrC, j1 = 1, j2 = 5, part = "body") %>%
+  add_footer_lines(c("Checked against Review/Submitted_Manuscript.pdf, the copy Reviewer 1 read. Printed values were typed from the PDF; everything they are compared with is computed in Section 5b of fix_reviewer1_issues.R.",
+                     "The explainer page links each row to the reviewer comment it belongs to.")) %>%
+  style_tab(group_rows = hdrC, indent_rows = integer(0), body_size = 8,
+            widths = c(0.38, 1.17, 1.55, 2.4, 1.4)) %>%
+  valign(valign = "top", part = "body") %>%
+  bold(j = 1, part = "body") %>% color(j = 1, color = col_rule, part = "body")
+ttlC <- "Check against the submitted manuscript: what reproduces, and what the reviewer did not raise"
 
 
 # -----------------------------------------------------------------------------
@@ -1033,6 +1393,9 @@ doc <- read_docx() %>%
                                ". Every number is recomputed from Data/Knownledge_data2.dta."),
                         size = 9, italic = TRUE, color = "#7A7A7A"), pb = 10)) %>%
   body_add_fpar(par_(tx("What changed", size = 13, bold = TRUE, color = col_rule), pb = 6, kwn = TRUE)) %>%
+  bullet(tx("Checked against the submitted manuscript. ", bold = TRUE),
+         tx(sprintf("All %d printed estimates (Tables 5\u20136) and %d counts (Tables 3\u20134) reproduce from the data, so every \u2018submitted\u2019 value here is what the reviewer read. %d problems the reviewer did not raise are listed in Appendix B; two are in Table 1, which is now revised.",
+                    nrow(ms_est), n_cnt, sum(ms_issues$grp != "Reproduced")))) %>%
   bullet(tx("Table 5 was the knowledge model under a practice title. ", bold = TRUE),
          tx(sprintf("Colorectal family history %.2f (%.2f\u2013%.2f) is a knowledge estimate; the practice estimate is %.2f (%.2f\u2013%.2f). Table 5 now reports knowledge and Table 6 practice.",
                     fh_k$or, fh_k$lo, fh_k$hi, fh_p$or, fh_p$lo, fh_p$hi))) %>%
@@ -1042,30 +1405,37 @@ doc <- read_docx() %>%
   bullet(tx("Sparse data handled. ", bold = TRUE),
          tx("Age grouped \u226440 vs >40 (removes the non-estimable 0.00 for >60), Firth penalized regression for the practice outcomes, and crude and adjusted odds ratios side by side.")) %>%
   bullet(tx("CIs and p-values now agree. ", bold = TRUE),
-         tx("Both come from the same (penalized) likelihood: profile CIs with likelihood-ratio p-values.")) %>%
+         tx("Both come from the same likelihood (profile CIs, likelihood-ratio p). Tables 3\u20134 p-values now use the tests the Methods name.")) %>%
   bullet(tx("Department coding corrected. ", bold = TRUE),
-         tx("16 physicians in Biochemistry, Community Medicine and Forensic Medicine had been coded as clinical. This alone changes three colorectal-practice results."),
+         tx(sprintf("16 physicians in Biochemistry, Community Medicine and Forensic Medicine had been coded as clinical. This alone changes three colorectal-practice results; in all, %d adjusted estimates cross p = 0.05 (amber rows in Appendix A).", n_chg)),
          shade = fill_chg) %>%
-  bullet(tx(sprintf("%d adjusted estimates cross p = 0.05 ", n_chg), bold = TRUE),
-         tx("between the submitted and revised analyses (amber rows in Appendix A).")) %>%
   body_add_fpar(par_(tx("Revised associations with p < 0.05", size = 13, bold = TRUE, color = col_rule),
                      pb = 6, pt = 10, kwn = TRUE))
 for (l in sig_lines$txt) doc <- bullet(doc, tx(l))
 doc <- doc %>%
   body_add_fpar(par_(tx("Contents", size = 13, bold = TRUE, color = col_rule), pb = 6, pt = 10, kwn = TRUE))
-contents <- c("Table 3" = ttl3, "Table 4" = ttl4, "Table 5" = ttl5, "Table 6" = ttl6,
+contents <- c("Table 1" = "Physician characteristics (revised: relative's age, recorded department and graduation)",
+              "Table 3" = "Prevalence of good knowledge, with bivariable p-values",
+              "Table 4" = "Prevalence of good practice, with bivariable p-values",
+              "Table 5" = "Knowledge models: unadjusted and adjusted odds ratios",
+              "Table 6" = "Practice models (Firth): unadjusted and adjusted odds ratios",
               "Figure 1" = "Adjusted odds ratios for good screening practice (Firth)",
-              "Table S1" = ttlS1, "Table S2" = ttlS2, "Table S3" = ttlS3,
-              "Appendix A" = ttlA, "Appendix B" = ttlB)
+              "Table S1" = "Events per parameter and model fit",
+              "Table S2" = "Practice models: Firth vs maximum likelihood",
+              "Table S3" = "Sensitivity analysis: imputed vs complete-case data",
+              "Appendix A" = "Submitted vs revised adjusted odds ratios, term by term",
+              "Appendix B" = "Check against the submitted manuscript",
+              "Appendix C" = "Submitted column % vs revised row %")
 for (k in names(contents))
   doc <- body_add_fpar(doc, par_(tx(paste0(k, "   "), size = 9.5, bold = TRUE, color = col_rule),
                                  tx(contents[[k]], size = 9.5), pb = 2))
 doc <- doc %>%
   body_add_fpar(par_(tx("How to read the tables. ", size = 9, bold = TRUE),
-                     tx("Shaded rows name a variable; indented rows are its categories. Estimates with p < 0.05 are bold on light blue. Amber marks a change in significance. Replace manuscript Tables 3\u20136 and Figure 1 with the versions here; S1\u2013S3 are supplementary. Appendices A\u2013B are for the authors and the response letter only.",
+                     tx("Shaded rows name a variable, indented rows its categories; p < 0.05 is bold on light blue; amber marks a change. Replace manuscript Tables 1 and 3\u20136 and Figure 1 (Table 2 is unchanged); S1\u2013S3 are supplementary; Appendices A\u2013C are for the authors and the response letter only.",
                         size = 9), pb = 4, pt = 12, shade = "#F3F5F7", bl = fp_border(color = col_rule, width = 3))) %>%
   body_end_block_section(sect("portrait")) %>%
-  # Tables 3-4 (portrait)
+  # Tables 1, 3, 4 (portrait)
+  caption("Table 1", ttl1) %>% body_add_flextable(tab1, keepnext = TRUE) %>% body_add_break() %>%
   caption("Table 3", ttl3) %>% body_add_flextable(tab3, keepnext = TRUE) %>% body_add_break() %>%
   caption("Table 4", ttl4) %>% body_add_flextable(tab4, keepnext = TRUE) %>%
   body_end_block_section(sect("portrait")) %>%
@@ -1082,10 +1452,11 @@ doc <- doc %>%
   # S2, S3, Appendix A (portrait)
   caption("Table S2", ttlS2) %>% body_add_flextable(tabS2, keepnext = TRUE) %>% body_add_break() %>%
   caption("Table S3", ttlS3) %>% body_add_flextable(tabS3) %>% body_add_break() %>%
-  caption("Appendix A", ttlA) %>% body_add_flextable(chg_flex) %>%
+  caption("Appendix A", ttlA) %>% body_add_flextable(chg_flex) %>% body_add_break() %>%
+  caption("Appendix B", ttlC) %>% body_add_flextable(mc_flex) %>%
   body_end_block_section(sect("portrait")) %>%
-  # Appendix B (landscape)
-  caption("Appendix B", ttlB) %>% body_add_flextable(pct_flex, keepnext = TRUE) %>%
+  # Appendix C (landscape)
+  caption("Appendix C", ttlB) %>% body_add_flextable(pct_flex, keepnext = TRUE) %>%
   # The last section is the document default (ending it explicitly adds a blank page)
   body_set_default_section(sect_props("landscape"))
 safe_write(print(doc, target = docx_path), docx_path)
@@ -1139,7 +1510,19 @@ if (file.exists(tpl_path)) {
                colorectal = phi(an$know_ca_scrn, yn(raw$know_colon_ca))),
     example = list(submitted = ex$submitted_column_pct, n = ex$revised_n_good,
                    N = ex$revised_N_in_category, row = ex$revised_row_pct),
-    rel_age = list(n4555 = n_4555, n_nonmiss = n_age_rel)
+    rel_age = list(n4555 = n_4555, n_nonmiss = n_age_rel, lt45 = as.vector(rel_tab[1]),
+                   gt55 = as.vector(rel_tab[3]), lt45_printed = 14),
+    # Section 5b: the check against the submitted manuscript
+    ms = list(issues = ms_issues,
+              n_est = nrow(ms_est), n_est_ok = sum(ms_est$ok),
+              n_cnt = n_cnt, n_cnt_ok = n_cnt_ok,
+              n_p = nrow(ms_biv), n_p_yates = sum(ms_biv$ok_yates), n_p_none = sum(!ms_biv$ok_any),
+              biv_sub = ms_biv %>% select(outcome, var, printed, yates, pearson, fisher, ok_yates, ok_any),
+              biv_rev = biv %>% select(outcome, var, label, p, test),
+              n_female = sum(cov_raw$Sex == "Female"), n_female_dre = n_f_dre,
+              dept_obs = list(nc = as.vector(obs_d[1]), cl = as.vector(obs_d[2]),
+                              na = sum(is.na(cov_raw$dept_obs_correct))),
+              grad_na = sum(is.na(cov_raw$dgrad_obs)))
   )
   json <- jsonlite::toJSON(payload, dataframe = "rows", na = "null", digits = 6, auto_unbox = TRUE)
   tpl  <- paste(readLines(tpl_path, encoding = "UTF-8"), collapse = "\n")
