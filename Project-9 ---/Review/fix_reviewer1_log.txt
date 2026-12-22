@@ -1,4 +1,4 @@
-fix_reviewer1_issues.R run on 2026-12-20 10:38 (R version 4.3.3 (2024-02-29))
+fix_reviewer1_issues.R run on 2026-12-22 09:19 (R version 4.3.3 (2024-02-29))
 
 # 1. Raw data: 414 rows x 58 columns
 
@@ -41,8 +41,38 @@ fix_reviewer1_issues.R run on 2026-12-20 10:38 (R version 4.3.3 (2024-02-29))
   colorectal PRACTICE, age 60+: <0.001 (->1000), Wald p = 0.986  (separation: 0/7 good practice)
   Reviewer's hand check: crude OR family history, colorectal knowledge = 0.52, practice = 0.91
 
+# 5b. Check against the submitted manuscript (Review/Submitted_Manuscript.pdf)
+  Printed Tables 5-6: 44 of 44 estimates (AOR, CI and p) reproduced by the submitted specification
+  Printed Tables 3-4: 152 of 152 counts match the locked dataset
+  Printed bivariable p-values: 25 of 32 reproduce as chisq.test() with Yates' correction (R's default); Methods say 'Pearson chi-square or Fisher exact'
+    FLAG: know_prostate x att_ca_scrn printed 0.070; Yates 0.085, Pearson 0.058, Fisher 0.062 (no standard test gives the printed value)
+    FLAG: know_colon x know_ca_scrn printed 0.140; Yates 0.202, Pearson 0.158, Fisher 0.181 (no standard test gives the printed value)
+    FLAG: know_colon x att_ca_scrn printed 0.090; Yates 0.063, Pearson 0.043, Fisher 0.046 (no standard test gives the printed value)
+    FLAG: prac_prostate x att_ca_scrn printed 0.450; Yates 0.394, Pearson 0.280, Fisher 0.366 (no standard test gives the printed value)
+    FLAG: prac_colon x know_ca_scrn printed 0.081; Yates 0.092, Pearson 0.065, Fisher 0.076 (no standard test gives the printed value)
+    FLAG: prac_colon x att_ca_scrn printed 0.060; Yates 0.085, Pearson 0.054, Fisher 0.069 (no standard test gives the printed value)
+  Printed Tables 1-2 vs data (department and graduation compared with the imputed, locked values):
+    Age <=40/41-50/51-60/>60               printed 268/104/35/7  data 268/104/35/7  ok
+    Male/female                            printed 264/150       data 264/150       ok
+    Family history yes                     printed 68            data 68            ok
+    Relative's age <45/45-55/>55           printed 14/35/19      data 10/35/19      MISMATCH
+    Department non-clinical/clinical       printed 66/348        data 66/348        ok
+    Designation senior/mid/junior          printed 59/86/269     data 59/86/269     ok
+    Graduation <6/6-10/>10                 printed 122/124/168   data 122/124/168   ok
+    Previous cancer / awareness / useful   printed 33/347/374    data 33/347/374    ok
+  FLAG: Table 1 prints 14 relatives aged <45; the data have 10, plus 4 with no age recorded. The missing ages were counted as <45. The Results' 54.7% (35/64) is the correct figure.
+  FLAG: Methods 2.5 describe colorectal knowledge as 5 items (0-5); the score uses 6 items (0-6), including colonoscopy/stool test and its interval.
+  FLAG: Methods 2.5 say practice excludes personal screening behaviour, but the prostate practice score includes 'do DRE or PSA as screening test' (scoring document: 'underwent'); 38 of 150 female physicians answered yes.
+  FLAG: cut-offs (2.5), the selection threshold and alpha (2.8) are blank in the submitted PDF; Methods name SPSS 27, but the tables come from R (glm + profile CIs, chisq.test).
+  FLAG: ethics number printed 'ERC-Rpme/2024/2339-C'; certificate reads 'ERC-Rpmc/2024/2339-C' (24/09/2024, one year), while data collection ran January-December 2025.
+
 # 7. Tables 3/4 recomputed as row percentages
   Reviewer example (R1 §8): age <=40, good prostate practice: submitted 59.1% (column), revised 39/268 = 14.6% (row)
+  Bivariable p-values for revised Tables 3-4 (Fisher used for: Age (years))
+    know_prostate  age4 0.479; Sex 0.140; dept 0.179; Family 0.067; dx_self_cancer 0.513; dgraduation 0.428; know_ca_scrn 0.977; att_ca_scrn 0.058
+    know_colon     age4 0.599; Sex 0.329; dept 0.212; Family 0.020; dx_self_cancer 0.289; dgraduation 0.481; know_ca_scrn 0.158; att_ca_scrn 0.043
+    prac_prostate  age4 0.659; Sex 0.761; dept 0.485; Family 0.303; dx_self_cancer 0.064; dgraduation 0.276; know_ca_scrn 0.005; att_ca_scrn 0.280
+    prac_colon     age4 0.660; Sex 0.137; dept 0.036; Family 0.762; dx_self_cancer 0.229; dgraduation 0.002; know_ca_scrn 0.065; att_ca_scrn 0.054
 
 # 8. Revised models
   Complete-case sample (no imputed values): n = 245
