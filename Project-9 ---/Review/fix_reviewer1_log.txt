@@ -1,92 +1,57 @@
-fix_reviewer1_issues.R run on 2026-12-22 09:19 (R version 4.3.3 (2024-02-29))
+fix_reviewer1_issues.R run on 2026-12-29 11:06 (R version 4.3.3 (2024-02-29))
 
 # 1. Raw data: 414 rows x 58 columns
 
-# 2. Outcomes re-derived from raw items (no missing values in any item)
+# 2. Outcomes from the questionnaire items
   know_prostate  good = 254 / 414 (61.4%)
   know_colon     good = 187 / 414 (45.2%)
   prac_prostate  good =  66 / 414 (15.9%)
   prac_colon     good =  91 / 414 (22.0%)
 
-# 3. Department coding check (observed rows, n = 306)
-  Non-clinical as submitted: 50; correctly classified: 66
-  FLAG: misclassified as Clinical in data_clean.R: Biochemstry (8), Community Medicine (2), Forensic Medicine (6)
-  Missing before imputation: years since graduation 102, department 108
-
-# 4. Verification against Data/model_data.RDS (414 rows)
-  know_prostate (raw re-derivation vs locked)    identical
-  know_colon                                     identical
-  prac_prostate                                  identical
-  prac_colon                                     identical
+# 4. Final dataset
+  prostate knowledge vs model_data.RDS           identical
+  colorectal knowledge                           identical
+  prostate practice                              identical
+  colorectal practice                            identical
   age group (row alignment)                      identical
   sex                                            identical
   family history                                 identical
-  graduation group, observed rows                identical
-  department (submitted coding), observed rows   identical
-  => the outcome variables used in every submitted model are the correct ones; the Table 5 problem is a labelling/pasting error, not a coding error.
-  Revised analysis data: department Non-clinical/Clinical = 82/332 (locked: 66/348); 16 rows changed
-  Age x years since graduation (why age is collapsed):
-    <=40     96 122  50
-    41-50    20   2  82
-    51-60     5   0  30
-    60+       1   0   6
-  Circularity check: phi(general awareness predictor, prostate awareness item) = -0.05; colorectal = 0.08. The predictor is a different item from the score component, and the correlation is weak.
-  Relative's age at diagnosis 45-55: 35/64 = 54.7% (non-missing); 35/68 = 51.5%
+  years since graduation, observed rows          identical
+  wrote Review/Final_Dataset.xlsx
+  Final dataset: 414 physicians x 43 variables, no blank cells; read back identical
+  Imputed values used: years since graduation 102, department 108
+  Department Non-clinical/Clinical = 82/332 (submitted 66/348); 16 physicians regrouped (decision 2)
+  Table 2 (unchanged) check, cancer types: Female reproductive 16; Gastrointestinal/hepatobiliary 5; Haematological 1; Male reproductive/genitourinary 6; Not applicable 381; Respiratory/head-neck 5
+  Relative's age 45-55: 35/64 = 54.7%; 4 not recorded
+  General awareness vs disease-specific awareness item: phi = -0.05 (prostate), 0.08 (colorectal)
 
-# 5. Reproducing the submitted Tables 5 and 6
-  colorectal KNOWLEDGE, family history: 0.53 (0.29-0.92), Wald p = 0.027  <- printed in the manuscript as Table 5 'practice'
-  colorectal PRACTICE,  family history: 0.84 (0.41-1.64), Wald p = 0.627  <- what a practice Table 5 should have shown
-  prostate PRACTICE, general awareness: 4.87 (1.69-20.68), Wald p = 0.010  (manuscript Table 6: 4.87, 1.69-20.70)
-  colorectal PRACTICE, perceived usefulness: 2.72 (1.01-9.49), Wald p = 0.072  (profile CI excludes 1 while Wald p > 0.05: R1 §7)
-  colorectal PRACTICE, age 60+: <0.001 (->1000), Wald p = 0.986  (separation: 0/7 good practice)
-  Reviewer's hand check: crude OR family history, colorectal knowledge = 0.52, practice = 0.91
+# 5. Table 5 check: colorectal family history
+  knowledge model 0.53 (0.29–0.92) = printed in the 'practice' Table 5; practice model 0.84 (0.41–1.64)
+  simple odds ratios: knowledge 0.52, practice 0.91
 
-# 5b. Check against the submitted manuscript (Review/Submitted_Manuscript.pdf)
-  Printed Tables 5-6: 44 of 44 estimates (AOR, CI and p) reproduced by the submitted specification
-  Printed Tables 3-4: 152 of 152 counts match the locked dataset
-  Printed bivariable p-values: 25 of 32 reproduce as chisq.test() with Yates' correction (R's default); Methods say 'Pearson chi-square or Fisher exact'
-    FLAG: know_prostate x att_ca_scrn printed 0.070; Yates 0.085, Pearson 0.058, Fisher 0.062 (no standard test gives the printed value)
-    FLAG: know_colon x know_ca_scrn printed 0.140; Yates 0.202, Pearson 0.158, Fisher 0.181 (no standard test gives the printed value)
-    FLAG: know_colon x att_ca_scrn printed 0.090; Yates 0.063, Pearson 0.043, Fisher 0.046 (no standard test gives the printed value)
-    FLAG: prac_prostate x att_ca_scrn printed 0.450; Yates 0.394, Pearson 0.280, Fisher 0.366 (no standard test gives the printed value)
-    FLAG: prac_colon x know_ca_scrn printed 0.081; Yates 0.092, Pearson 0.065, Fisher 0.076 (no standard test gives the printed value)
-    FLAG: prac_colon x att_ca_scrn printed 0.060; Yates 0.085, Pearson 0.054, Fisher 0.069 (no standard test gives the printed value)
-  Printed Tables 1-2 vs data (department and graduation compared with the imputed, locked values):
-    Age <=40/41-50/51-60/>60               printed 268/104/35/7  data 268/104/35/7  ok
-    Male/female                            printed 264/150       data 264/150       ok
-    Family history yes                     printed 68            data 68            ok
-    Relative's age <45/45-55/>55           printed 14/35/19      data 10/35/19      MISMATCH
-    Department non-clinical/clinical       printed 66/348        data 66/348        ok
-    Designation senior/mid/junior          printed 59/86/269     data 59/86/269     ok
-    Graduation <6/6-10/>10                 printed 122/124/168   data 122/124/168   ok
-    Previous cancer / awareness / useful   printed 33/347/374    data 33/347/374    ok
-  FLAG: Table 1 prints 14 relatives aged <45; the data have 10, plus 4 with no age recorded. The missing ages were counted as <45. The Results' 54.7% (35/64) is the correct figure.
-  FLAG: Methods 2.5 describe colorectal knowledge as 5 items (0-5); the score uses 6 items (0-6), including colonoscopy/stool test and its interval.
-  FLAG: Methods 2.5 say practice excludes personal screening behaviour, but the prostate practice score includes 'do DRE or PSA as screening test' (scoring document: 'underwent'); 38 of 150 female physicians answered yes.
-  FLAG: cut-offs (2.5), the selection threshold and alpha (2.8) are blank in the submitted PDF; Methods name SPSS 27, but the tables come from R (glm + profile CIs, chisq.test).
-  FLAG: ethics number printed 'ERC-Rpme/2024/2339-C'; certificate reads 'ERC-Rpmc/2024/2339-C' (24/09/2024, one year), while data collection ran January-December 2025.
-
-# 7. Tables 3/4 recomputed as row percentages
-  Reviewer example (R1 §8): age <=40, good prostate practice: submitted 59.1% (column), revised 39/268 = 14.6% (row)
-  Bivariable p-values for revised Tables 3-4 (Fisher used for: Age (years))
-    know_prostate  age4 0.479; Sex 0.140; dept 0.179; Family 0.067; dx_self_cancer 0.513; dgraduation 0.428; know_ca_scrn 0.977; att_ca_scrn 0.058
-    know_colon     age4 0.599; Sex 0.329; dept 0.212; Family 0.020; dx_self_cancer 0.289; dgraduation 0.481; know_ca_scrn 0.158; att_ca_scrn 0.043
-    prac_prostate  age4 0.659; Sex 0.761; dept 0.485; Family 0.303; dx_self_cancer 0.064; dgraduation 0.276; know_ca_scrn 0.005; att_ca_scrn 0.280
-    prac_colon     age4 0.660; Sex 0.137; dept 0.036; Family 0.762; dx_self_cancer 0.229; dgraduation 0.002; know_ca_scrn 0.065; att_ca_scrn 0.054
+# 7. Tables 3-4
+  Reviewer's example: age <=40, good prostate practice: submitted 59.1% (column), revised 39/268 = 14.6% (row)
+    p-values know_prostate  age4 0.479; Sex 0.140; dept 0.179; Family 0.067; dx_self_cancer 0.513; dgraduation 0.428; know_ca_scrn 0.977; att_ca_scrn 0.058
+    p-values know_colon     age4 0.599; Sex 0.329; dept 0.212; Family 0.020; dx_self_cancer 0.289; dgraduation 0.481; know_ca_scrn 0.158; att_ca_scrn 0.043
+    p-values prac_prostate  age4 0.659; Sex 0.761; dept 0.485; Family 0.303; dx_self_cancer 0.064; dgraduation 0.276; know_ca_scrn 0.005; att_ca_scrn 0.280
+    p-values prac_colon     age4 0.660; Sex 0.137; dept 0.036; Family 0.762; dx_self_cancer 0.229; dgraduation 0.002; know_ca_scrn 0.065; att_ca_scrn 0.054
 
 # 8. Revised models
-  Complete-case sample (no imputed values): n = 245
   Engine check vs glm/confint (colorectal knowledge): max |diff| OR = 1.5e-12, CI = 5.6e-05
   logistf not installed here.
   Firth engine check vs brglm2 (prac_prostate): max |diff| in log-OR = 1.2e-07
   Firth engine check vs brglm2 (prac_colon): max |diff| in log-OR = 8.7e-08
-  Attribution, department AOR (revised spec): submitted coding vs corrected coding
-    know_prostate  1.29 (0.74–2.24), p = 0.368  ->  1.22 (0.72–2.04), p = 0.458
-    know_colon     1.40 (0.80–2.47), p = 0.238  ->  1.37 (0.82–2.33), p = 0.234
-    prac_prostate  1.34 (0.64–3.04), p = 0.449  ->  1.31 (0.66–2.79), p = 0.452
-    prac_colon     1.58 (0.80–3.38), p = 0.196  ->  2.08 (1.06–4.41), p = 0.033
-  Terms whose significance flips because of the department fix alone: prac_colon dgraduation>10; prac_colon know_ca_scrnYes; prac_colon deptClinical
-  CI-vs-p inconsistencies in revised adjusted estimates: 0
+  Submitted department grouping: terms that cross p = 0.05
+    prac_colon     dgraduation>10     main 1.95 (0.94–4.15), p = 0.071 | here 2.08 (1.01–4.41), p = 0.047
+    prac_colon     know_ca_scrnYes    main 2.06 (1.01–4.63), p = 0.047 | here 1.99 (0.98–4.47), p = 0.059
+    prac_colon     deptClinical       main 2.08 (1.06–4.41), p = 0.033 | here 1.58 (0.80–3.38), p = 0.196
+  Complete cases only (n = 245): terms that cross p = 0.05
+    know_prostate  att_ca_scrnYes     main 2.01 (1.01–4.00), p = 0.045 | here 1.78 (0.56–5.68), p = 0.323
+    know_colon     FamilyYes          main 0.53 (0.30–0.92), p = 0.025 | here 0.56 (0.26–1.17), p = 0.124
+    prac_prostate  dx_self_cancerYes  main 2.21 (0.92–4.98), p = 0.074 | here 2.88 (1.08–7.39), p = 0.035
+    prac_colon     know_ca_scrnYes    main 2.06 (1.01–4.63), p = 0.047 | here 1.31 (0.54–3.47), p = 0.560
+    prac_colon     deptClinical       main 2.08 (1.06–4.41), p = 0.033 | here 1.43 (0.66–3.31), p = 0.370
+  CI-vs-p disagreements in the revised models: 0
 
 # 9. Diagnostics
   Good prostate cancer screening knowledge | ML | 160 (poor) | 9 | 17.8 | 5.69 (8), 0.682 | 0.043 | 0.60 (0.55–0.66) | 1.64

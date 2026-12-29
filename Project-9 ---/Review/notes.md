@@ -1,8 +1,9 @@
 # Reviewer 1: what is fixed, and what still needs a manual rewrite
 
-Companion to `fix_reviewer1_issues.R`. For a guided, interactive version of everything below, with
-draft responses you can copy, open `Reviewer1_response_explainer.html` in a browser. Numbers come from `fix_reviewer1_log.txt` and
-`Reviewer1_corrected_tables.docx`. Re-run the script first if the data change:
+**Internal analyst record.** The explainer (`Reviewer1_response_explainer.html`) and the tables
+(`Reviewer1_corrected_tables.docx`) cover only what Reviewer 1 raised. This file also keeps the points the
+reviewer did not raise. The data behind every revised table are in `Final_Dataset.xlsx` (imputed data).
+Numbers come from `fix_reviewer1_log.txt`. Re-run the script if the data change:
 
 ```bash
 cd "Project-9 ---" && Rscript Review/fix_reviewer1_issues.R
@@ -14,7 +15,7 @@ cd "Project-9 ---" && Rscript Review/fix_reviewer1_issues.R
 |---|---|---|---|
 | 1 | Table 5 outcome mismatch | The code fits the right outcomes. The re-derived outcomes match `model_data.RDS` exactly. The submitted "practice" Table 5 is the **knowledge** model pasted under the wrong title: colorectal family history 0.53 (0.29–0.92) is the knowledge model. The true practice estimate is 0.84 (0.41–1.64). The reviewer's root cause #1 is the right one. | Revised Table 5 = knowledge, Table 6 = practice, both rebuilt from the raw data. |
 | 8 | Column vs row % | Column % was printed. Example from the review: age ≤40, good prostate practice was printed as "59.0" (39/66 = 59.1%, rounded to a whole number); the true prevalence is 39/268 = 14.6%. | Revised Tables 3/4 show n/N (row %) with a Wilson 95% CI, and the footnote states the denominator. They also carry bivariable p-values from the tests the Methods name (Pearson, or Fisher when an expected count is < 5). |
-| 6 | Sparse data / separation | Before: EPV 6.0 (prostate practice) and 8.3 (colorectal practice). Age >60 colorectal practice was 0/7, so the OR was 0.00 with no CI. | Age collapsed to ≤40 vs >40. Practice models use Firth. Unadjusted (COR) and adjusted (AOR) estimates sit side by side. ML comparison in S2, EPV and fit in S1. |
+| 6 | Sparse data / separation | Before: EPV 6.0 (prostate practice) and 8.3 (colorectal practice). Age >60 colorectal practice was 0/7, so the OR was 0.00 with no CI. | Age collapsed to ≤40 vs >40. Practice models use Firth. Unadjusted (COR) and adjusted (AOR) estimates sit side by side. EPV and fit in S1; score items in S2. |
 | 7 | CI excludes 1 but p > 0.05 | gtsummary printed profile CIs next to Wald p-values. | Profile CI + likelihood-ratio p throughout; 0 inconsistencies remain. |
 | 6 | Multicollinearity | Age vs years since graduation: 122 of 124 physicians 6–10 years after graduation are aged ≤40. | Age collapsed. Largest VIF is now 1.91. |
 | 3 | Circularity (awareness in score and as predictor) | The predictor is the *general* awareness item. The score uses the *disease-specific* item. phi = −0.05 (prostate) and 0.08 (colorectal). | No change needed. The Methods should say they are different items. |
@@ -27,11 +28,14 @@ cd "Project-9 ---" && Rscript Review/fix_reviewer1_issues.R
    - clinical department becomes significant (AOR 2.08, 1.06–4.41, p = 0.033);
    - general awareness becomes significant (2.06, 1.01–4.63, p = 0.047);
    - >10 years since graduation is no longer significant (1.95, p = 0.071).
-2. **Imputation is undisclosed.** Years since graduation (102 missing) and department (108 missing)
-   were imputed with a single mice imputation. This must go in Methods. Complete-case results are in
-   S3 (n = 245). Colorectal-practice awareness and department lose significance there. Prostate-practice
-   awareness (3.45, p = 0.049) and colorectal 6–10 years (2.40, p = 0.031) hold, and personal history of cancer
-   becomes significant for prostate practice (2.88, p = 0.035). Say so in Limitations.
+2. **Imputation is not described in the manuscript.** Years since graduation (102 missing) and
+   department (108 missing) were imputed with a single mice imputation. The imputed data are the main
+   data, and the docx and explainer do not mention it. Reviewer 1 asks for missing-data counts
+   (§8, §11), so the authors must decide how to answer. Complete-case results (n = 245) are in the log
+   only: four of the six significant associations lose significance there (usefulness and prostate
+   knowledge; family history and colorectal knowledge; awareness and clinical department with
+   colorectal practice). Prostate-practice awareness (3.45, p = 0.049) and colorectal 6–10 years
+   (2.40, p = 0.031) hold.
 3. **No hospital variable.** The reviewer's request to adjust for site is impossible until the
    client supplies a site identifier.
 4. **54.7% vs 51.5% (§9).** 54.7% = 35/64, among the physicians whose relative's age at diagnosis
@@ -55,8 +59,8 @@ continuous-score sensitivity models, a finer specialty grouping (department is 2
 pooling over multiple imputations (currently a single completed dataset), and site adjustment (no variable).
 
 ### Check against the submitted manuscript (`Submitted_Manuscript.pdf`, the copy Reviewer 1 read)
-Section 5b of the script types in every printed table value and compares it with the data.
-Appendix B of the docx and the "Submitted manuscript" section of the explainer list each finding.
+Done on 22 December 2026 with the previous version of the script (commit d7b3845, Section 5b), which
+typed in every printed table value and compared it with the data.
 
 - **What reproduces:** all 44 printed estimates in Tables 5–6 (AOR, CI, p) and all 152 counts in
   Tables 3–4. Tables 1–2 match except one row. So every "submitted" value in the comparisons is
@@ -68,7 +72,6 @@ Appendix B of the docx and the "Submitted manuscript" section of the explainer l
     (122/124/168) appear with no missing category. They include 108 and 102 imputed values, and
     department also includes the 16 misclassified physicians. Recorded values: non-clinical 66,
     clinical 240, not recorded 108; years since graduation 90/95/127, not recorded 102.
-    **→ revised Table 1.**
   - **Bivariable p-values (Tables 3–4).**
     - 25 of 32 are chi-square with Yates' correction (R's default), not the Pearson/Fisher the
       Methods state.
@@ -128,3 +131,8 @@ go into the authors' Word file.
 | 9 | 54.7% with n = 64 stated; replace Table 1 with revised Table 1; 15.9% (not 16.0%) for prostate practice. Clarify the family-history definition and drop comparisons with disease-specific family-history literature. | No |
 | 10 | Rewrite the Discussion: drop "confidence", institutional protocols and referral claims. Add the 13 listed limitations plus imputation, the department recoding and complete-case attenuation. Adapt the reviewer's template conclusion to the revised results (awareness → prostate practice; years since graduation, awareness and clinical department → colorectal practice). | Yes |
 | 11 | STROBE checklist; Figure 1 caption (use `Figure1_revised_practice_models.png`); citation brackets "[11,14." and "[20.21]."; "World Health Organization" in ref 4; ref 27 to Vancouver style; justify the ACS 2018 and USPSTF 2018 standards; ethics number is ERC-Rpmc/2024/2339-C (manuscript has "Rpme") and the one-year approval from 24/09/2024 must cover data collection to Dec 2025; CRediT (A. Saha, R. Islam: main document and submission system omit Conceptualization, title page includes it); data deposition. Add refs: Heinze & Schemper 2002 (Firth), Peduzzi 1996 (EPV). | No |
+
+## C. Data query for the authors (not raised by the reviewer)
+Self-reported cancer type and sex do not always agree (Table 2, `personal_cancer_type`): some men report
+cervical or ovarian cancer, and some women report prostate cancer. Values are left as entered. They do not
+affect Tables 1 or 3–6, which use only the yes/no answer.
