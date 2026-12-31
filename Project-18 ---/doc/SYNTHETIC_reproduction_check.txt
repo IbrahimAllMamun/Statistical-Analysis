@@ -1,0 +1,32 @@
+PROJECT 18 - SYNTHETIC PRACTICE DATA: REPRODUCTION CHECK
+Input is artificial. A match shows only that the generator worked.
+========================================================================
+1. Row-level checks (number of rows breaking each rule)
+   pT disagrees with size, depth, bone or skin          0
+   Bone or skin invasion outside pT4                    0
+   TNM stage disagrees with cT and cN                   0
+   More metastatic than retrieved PMNs                  0
+   Involved levels exceed metastatic non-PMN nodes      0
+   Non-PMN metastasis without an involved level         0
+   More metastatic than retrieved nodes                 0
+   Extranodal extension without nodal metastasis        0
+   Level V assessed in a selective dissection           0
+
+2. Cell-by-cell comparison with the manuscript (labels and values)
+   Table 1   117 cells, 0 differ
+   Table 2    52 cells, 0 differ
+   Table 3A   40 cells, 0 differ
+   Table 3B   14 cells, 0 differ
+   Table 4A   54 cells, 0 differ
+   Table 4B   40 cells, 0 differ
+   Table 5   195 cells, 0 differ
+   Table 6    85 cells, 1 differ
+      Non-PMN cervical lymph node metastasis | P value: manuscript 0.012, dataset 0.011
+   TOTAL     597 cells, 596 match, 1 differ
+   Table 4A footnote P = 0.968 (manuscript 0.968)
+
+3. Notes
+   Crude P for non-PMN metastasis, unrounded: 0.01149. It is fixed by the 2x2 counts
+   (17/25 vs 39/100), so no dataset with those counts can give 0.012.
+   Mann-Whitney P values use R's continuity correction. SPSS applies none, so its
+   P values for this dataset differ slightly in the third decimal.
